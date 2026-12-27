@@ -979,7 +979,13 @@ function readBreakdown_() {
   for (let i = 0; i < values.length - 1; i++) {
     const name = safeString_(values[i][0]);
     if (!name || normalizeHeader_(values[i + 1][0]) !== 'kategori / kpi') continue;
-    const headers = values[i + 1].map(function(v) { return safeString_(v); });
+    const defaultCols = ['Kategori / KPI', 'Fokus', 'Target', 'MtD', 'Qty', 'AR', 'Est Closing', '% Est', 'Status'];
+    const rawHeaderRow = values[i + 1] || [];
+    const headerLen = Math.max(rawHeaderRow.length, defaultCols.length);
+    const headers = [];
+    for (let c = 0; c < headerLen; c++) {
+      headers.push(safeString_(rawHeaderRow[c]) || defaultCols[c] || '');
+    }
     const idx = headerIndex_(headers);
     const kpis = [];
     for (let j = i + 2; j < values.length; j++) {

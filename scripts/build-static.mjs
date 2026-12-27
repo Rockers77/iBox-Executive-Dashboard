@@ -170,14 +170,170 @@ ${codeGs}
     return s;
   }
 
-  function ensureLoaded(force) {
-    if (SHEETS_DATA && !force) return Promise.resolve(SHEETS_DATA);
-    if (LOAD_PROMISE && !force) return LOAD_PROMISE;
-    LOAD_PROMISE = fetch('./data/sheets.json?t=' + Date.now(), { cache: 'no-store' })
+  var LIVE_SPREADSHEET_ID = '1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ';
+  var LIVE_TABS = [
+    { name: 'Data Sales',   gid: 0,          headers: 1 },
+    { name: 'Data Payment', gid: 1394249856, headers: 1 },
+    { name: 'Breakdown',    gid: 1180759227, headers: 0 },
+    { name: 'Stock',        gid: 1056443316, headers: 1 },
+    { name: 'Target',       gid: 1573388575, headers: 1 },
+    { name: 'Staff',        gid: 67353883,   headers: 1 }
+  ];
+  var gvizSeq = 0;
+
+  function gvizCellValue(cell) {
+    if (!cell) return '';
+    var v = cell.v;
+    if (v === undefined || v === null) return cell.f != null ? String(cell.f) : '';
+    if (v instanceof Date && !isNaN(v.getTime())) {
+      return v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate());
+    }
+    if (typeof v === 'string') {
+      var dm = v.match(/^Date\\((\\d+),(\\d+),(\\d+)/);
+      if (dm) return dm[1] + '-' + pad2(Number(dm[2]) + 1) + '-' + pad2(Number(dm[3]));
+      return v;
+    }
+    if (typeof v === 'number') return Number.isFinite(v) ? v : '';
+    return cell.f != null ? String(cell.f) : String(v);
+  }
+
+  function trimMatrix(rows) {
+    var cleaned = rows.map(function (row) {
+      var end = row.length;
+      while (end > 0 && (row[end - 1] === '' || row[end - 1] == null)) end--;
+      return row.slice(0, end);
+    });
+    var last = cleaned.length;
+    while (last > 0 && cleaned[last - 1].length === 0) last--;
+    return cleaned.slice(0, last);
+  }
+
+  function fetchGvizTab(tab) {
+    return new Promise(function (resolve, reject) {
+      if (typeof document === 'undefined' || !document.head) {
+        reject(new Error('DOM tidak tersedia untuk live sync.'));
+        return;
+      }
+      var cbName = '__iboxGvizCb_' + (++gvizSeq) + '_' + Math.floor(Math.random() * 1e6);
+      var script = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(new Error('Timeout membaca tab "' + tab.name + '" dari Google Sheets.'));
+      }, 15000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete global[cbName]; } catch (e) { global[cbName] = undefined; }
+        if (script && script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      global[cbName] = function (resp) {
+        if (done) return;
+        done = true;
+        cleanup();
+        try {
+          if (!resp || resp.status !== 'ok' || !resp.table) {
+            throw new Error('Respon Google Sheets tidak valid pada tab "' + tab.name + '".');
+          }
+          var cols = resp.table.cols || [];
+          var rows = resp.table.rows || [];
+          var matrix = [];
+          if (tab.headers === 1) {
+            matrix.push(cols.map(function (c) { return c && c.label != null ? String(c.label).trim() : ''; }));
+          }
+          for (var r = 0; r < rows.length; r++) {
+            var cells = (rows[r] && rows[r].c) || [];
+            var line = [];
+            for (var c = 0; c < cols.length; c++) {
+              line.push(gvizCellValue(cells[c]));
+            }
+            matrix.push(line);
+          }
+          resolve(trimMatrix(matrix));
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      script.async = true;
+      script.onerror = function () {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(new Error('Gagal memuat tab "' + tab.name + '" secara langsung dari Google Sheets.'));
+      };
+      script.src =
+        'https://docs.google.com/spreadsheets/d/' + LIVE_SPREADSHEET_ID +
+        '/gviz/tq?tqx=' + encodeURIComponent('out:json;responseHandler:' + cbName) +
+        '&gid=' + tab.gid +
+        '&headers=' + tab.headers +
+        '&_=' + Date.now();
+      document.head.appendChild(script);
+    });
+  }
+
+  function validateLiveSheets(sheets) {
+    var checks = {
+      'Data Sales': ['order date', 'gross', 'srp'],
+      'Data Payment': ['transaction date', 'amount main issuer'],
+      'Stock': ['material']
+    };
+    Object.keys(checks).forEach(function (tabName) {
+      var matrix = sheets[tabName];
+      if (!matrix || matrix.length < 2) throw new Error('Tab "' + tabName + '" kosong.');
+      var headers = matrix[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
+      checks[tabName].forEach(function (req) {
+        if (headers.indexOf(req) === -1) throw new Error('Header "' + req + '" tidak ditemukan di "' + tabName + '".');
+      });
+    });
+    if (!sheets['Breakdown'] || sheets['Breakdown'].length < 10) {
+      throw new Error('Tab "Breakdown" tidak lengkap.');
+    }
+    return sheets;
+  }
+
+  function fetchLiveSheets() {
+    return Promise.all(LIVE_TABS.map(function (tab) {
+      return fetchGvizTab(tab).then(function (matrix) { return { name: tab.name, matrix: matrix }; });
+    })).then(function (results) {
+      var sheets = {};
+      results.forEach(function (item) { sheets[item.name] = item.matrix; });
+      validateLiveSheets(sheets);
+      return {
+        spreadsheetId: LIVE_SPREADSHEET_ID,
+        syncedAt: new Date().toISOString(),
+        syncMode: 'live-sheets',
+        sheets: sheets
+      };
+    });
+  }
+
+  function fetchSnapshotSheets() {
+    return fetch('./data/sheets.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('Gagal memuat data/sheets.json (HTTP ' + r.status + ').');
         return r.json();
       })
+      .then(function (json) {
+        json.syncMode = json.syncMode || 'snapshot';
+        return json;
+      });
+  }
+
+  function ensureLoaded(force) {
+    if (SHEETS_DATA && !force) return Promise.resolve(SHEETS_DATA);
+    if (LOAD_PROMISE && !force) return LOAD_PROMISE;
+    var hasDom = typeof document !== 'undefined' && !!document.head;
+    var loader = hasDom
+      ? fetchLiveSheets().catch(function (err) {
+          console.warn('[iBox BI] Live Google Sheets fallback ke snapshot:', err && err.message ? err.message : err);
+          return fetchSnapshotSheets();
+        })
+      : fetchSnapshotSheets();
+    LOAD_PROMISE = loader
       .then(function (json) {
         SHEETS_DATA = json;
         return json;
@@ -189,12 +345,18 @@ ${codeGs}
   var API = {
     getAppConfig: function () {
       var res = getAppConfig();
-      if (res && SHEETS_DATA && SHEETS_DATA.syncedAt) res.syncedAt = SHEETS_DATA.syncedAt;
+      if (res && SHEETS_DATA) {
+        if (SHEETS_DATA.syncedAt) res.syncedAt = SHEETS_DATA.syncedAt;
+        res.syncMode = SHEETS_DATA.syncMode || 'snapshot';
+      }
       return res;
     },
     getDashboardData: function (f) {
       var res = getDashboardData(f);
-      if (res && SHEETS_DATA && SHEETS_DATA.syncedAt) res.lastUpdated = SHEETS_DATA.syncedAt;
+      if (res && SHEETS_DATA) {
+        if (SHEETS_DATA.syncedAt) res.lastUpdated = SHEETS_DATA.syncedAt;
+        res.syncMode = SHEETS_DATA.syncMode || 'snapshot';
+      }
       return res;
     },
     getStaffData: function (f) {
@@ -237,6 +399,7 @@ ${codeGs}
 
   global.__IBOX_STATIC_ENGINE__ = {
     reload: function () { return ensureLoaded(true); },
+    getSyncMode: function () { return (SHEETS_DATA && SHEETS_DATA.syncMode) || 'snapshot'; },
     call: function (name, args) {
       return ensureLoaded(false).then(function () {
         if (!API[name]) throw new Error('Endpoint tidak ditemukan: ' + name);
@@ -267,13 +430,48 @@ html = html.replace(/<\?!=\s*include\('([^']+)'\);\s*\?>/g, (_, name) => {
         return;
       }`
     );
-    // Also force fresh JSON fetch when clicking the Refresh button in static mode
+    // Live-sync directly from Google Sheets when clicking the Refresh button in static mode
     scriptContent = scriptContent.replace(
-      /\$\('refreshButton'\)\.addEventListener\('click',\s*\(\)\s*=>\s*\{/,
+      /\$\('refreshButton'\)\.addEventListener\('click',\s*\(\)\s*=>\s*\{[\s\S]*?else loadDashboard\(true\);\s*\}\);/,
       `$('refreshButton').addEventListener('click', async () => {
       if (typeof google === 'undefined' && window.__IBOX_STATIC_ENGINE__) {
-        try { await window.__IBOX_STATIC_ENGINE__.reload(); } catch (e) {}
-      }`
+        setRefreshing(true);
+        let syncInfo = null;
+        try {
+          syncInfo = await window.__IBOX_STATIC_ENGINE__.reload();
+          if (state.page === 'payment') await loadPayment(state.paymentPage);
+          else if (state.page === 'staff') await loadStaff();
+          else if (state.page === 'breakdown') await loadBreakdown();
+          else if (state.page === 'stock') await loadStock(state.stockPage);
+          else if (state.page === 'targets') await loadTarget();
+          else if (state.page === 'about') await loadAbout();
+          else await loadDashboard(false);
+          if (syncInfo && syncInfo.syncMode === 'live-sheets') {
+            toast('Data live berhasil diperbarui langsung dari Google Sheets.');
+          } else {
+            toast('Data diperbarui dari snapshot terakhir.');
+          }
+        } catch (err) {
+          toast((err && err.message) || 'Gagal memperbarui data.', 'error');
+        } finally {
+          setRefreshing(false);
+        }
+        return;
+      }
+      if (state.page === 'payment') loadPayment(state.paymentPage);
+      else if (state.page === 'staff') loadStaff();
+      else if (state.page === 'breakdown') loadBreakdown();
+      else if (state.page === 'stock') loadStock(state.stockPage);
+      else if (state.page === 'targets') loadTarget();
+      else if (state.page === 'about') loadAbout();
+      else loadDashboard(true);
+    });`
+    );
+    // Show "Live Sheets" badge in sourceStatus when running live in static mode
+    scriptContent = scriptContent.replace(
+      /\$\('sourceStatus'\)\.textContent = 'Connected · ' \+ formatNumber\(data\.source\.salesRowsRead\) \+ ' sales rows';/,
+      `const modePrefix = (window.__IBOX_STATIC_ENGINE__ && window.__IBOX_STATIC_ENGINE__.getSyncMode() === 'live-sheets') ? 'Live Sheets · ' : 'Connected · ';
+    $('sourceStatus').textContent = modePrefix + formatNumber(data.source.salesRowsRead) + ' sales rows';`
     );
     return '<script src="./assets/gas-engine.js"></script>\n' + scriptContent;
   }

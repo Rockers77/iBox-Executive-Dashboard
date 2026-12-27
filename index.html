@@ -1324,7 +1324,8 @@
     renderDashboardStaffRiskTable(data);
 
     $('dashboardSourceNote').querySelector('span').textContent = 'Data source: Dashboard 2 · ' + formatNumber(data.source.salesRowsRead) + ' sales rows · ' + formatNumber(data.source.paymentRowsRead) + ' payment rows. ' + (data.notes && data.notes.targetPeriod ? data.notes.targetPeriod : '');
-    $('sourceStatus').textContent = 'Connected · ' + formatNumber(data.source.salesRowsRead) + ' sales rows';
+    const modePrefix = (window.__IBOX_STATIC_ENGINE__ && window.__IBOX_STATIC_ENGINE__.getSyncMode() === 'live-sheets') ? 'Live Sheets · ' : 'Connected · ';
+    $('sourceStatus').textContent = modePrefix + formatNumber(data.source.salesRowsRead) + ' sales rows';
     $('connectionDot').classList.add('connected');
     $('staffNavCount').textContent = formatNumber((data.charts.staffRanking || []).length);
     refreshIcons();
@@ -2766,7 +2767,28 @@
     });
     $('refreshButton').addEventListener('click', async () => {
       if (typeof google === 'undefined' && window.__IBOX_STATIC_ENGINE__) {
-        try { await window.__IBOX_STATIC_ENGINE__.reload(); } catch (e) {}
+        setRefreshing(true);
+        let syncInfo = null;
+        try {
+          syncInfo = await window.__IBOX_STATIC_ENGINE__.reload();
+          if (state.page === 'payment') await loadPayment(state.paymentPage);
+          else if (state.page === 'staff') await loadStaff();
+          else if (state.page === 'breakdown') await loadBreakdown();
+          else if (state.page === 'stock') await loadStock(state.stockPage);
+          else if (state.page === 'targets') await loadTarget();
+          else if (state.page === 'about') await loadAbout();
+          else await loadDashboard(false);
+          if (syncInfo && syncInfo.syncMode === 'live-sheets') {
+            toast('Data live berhasil diperbarui langsung dari Google Sheets.');
+          } else {
+            toast('Data diperbarui dari snapshot terakhir.');
+          }
+        } catch (err) {
+          toast((err && err.message) || 'Gagal memperbarui data.', 'error');
+        } finally {
+          setRefreshing(false);
+        }
+        return;
       }
       if (state.page === 'payment') loadPayment(state.paymentPage);
       else if (state.page === 'staff') loadStaff();

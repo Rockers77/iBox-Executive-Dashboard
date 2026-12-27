@@ -1,0 +1,233 @@
+<section class="page active" id="page-dashboard" data-page-section="dashboard">
+  <div class="page-heading dashboard-page-heading">
+    <div>
+      <div class="eyebrow">OVERVIEW / STORE INTELLIGENCE</div>
+      <h1>Ringkasan <span class="heading-accent">Dashboard.</span></h1>
+      <p id="dashboardSubtitle">Omzet berjalan, target toko, kesehatan kategori, dan performa tim iBox Kendari.</p>
+    </div>
+    <div class="heading-meta"><span class="live-pulse"></span><span>Live</span><small id="lastSync">—</small></div>
+  </div>
+
+  <!-- ROW 1: 6 Micro-Visual Bento KPI Cards -->
+  <div class="bento-kpi-row" id="dashboardKpis">
+    <article class="bento-kpi bento-kpi-hero skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+    <article class="bento-kpi skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+    <article class="bento-kpi skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+    <article class="bento-kpi skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+    <article class="bento-kpi skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+    <article class="bento-kpi skeleton-card"><div class="skeleton-line w40"></div><div class="skeleton-line w70 tall"></div><div class="skeleton-line w30"></div></article>
+  </div>
+
+  <!-- ROW 2: Category Donut | Target & Run-Rate Stream | Store Health Hexagon -->
+  <div class="bento-row-2">
+    <article class="panel bento-card bento-donut-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">SALES CONTRIBUTION</div>
+          <h2>Komposisi Kategori</h2>
+        </div>
+        <button class="bento-pill-btn" data-go-page="executive" type="button">Detail <i data-lucide="chevron-right"></i></button>
+      </div>
+      <div class="bento-donut-body">
+        <div class="bento-donut-wrap">
+          <canvas id="categoryDonut"></canvas>
+          <div class="bento-donut-center">
+            <strong id="categoryDonutTotal">—</strong>
+            <span>Total Omzet</span>
+          </div>
+          <div class="chart-empty hidden" id="categoryChartEmpty">Tidak ada data kategori.</div>
+        </div>
+        <div class="bento-donut-legend" id="categoryDonutLegend"></div>
+      </div>
+    </article>
+
+    <article class="panel bento-card bento-flow-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">TARGET &amp; RUN-RATE FLOW</div>
+          <h2>Progres Target Toko</h2>
+        </div>
+        <span class="bento-sub-badge" id="targetMonthLabel">—</span>
+      </div>
+
+      <div class="bento-flow-stages" id="targetFlowStages">
+        <div class="flow-stage"><small>1. Target Toko</small><strong id="flowTargetVal">—</strong><span class="flow-pct">100%</span></div>
+        <div class="flow-stage"><small>2. Aktual MTD</small><strong id="flowActualVal">—</strong><span class="flow-pct" id="targetActualPercent">—</span></div>
+        <div class="flow-stage"><small>3. Est. Closing</small><strong id="flowEstVal">—</strong><span class="flow-pct" id="projectionPercent">—</span></div>
+        <div class="flow-stage"><small>4. Sisa Target</small><strong id="flowRemainVal">—</strong><span class="flow-pct" id="targetRemainingPercent">—</span></div>
+      </div>
+
+      <div class="bento-stream-wrap" id="targetFlowVisual"></div>
+
+      <div class="target-ratio-track bento-mini-track" aria-label="Proporsi target tercapai dan tersisa">
+        <span id="targetActualFill" class="target-ratio-actual"></span>
+        <span id="targetRemainingFill" class="target-ratio-remaining"></span>
+      </div>
+
+      <div class="bento-flow-footer">
+        <div id="targetPaceDetails" class="bento-pace-inline">Menghitung pace harian…</div>
+        <strong id="projectionAmount" class="bento-flow-total">—</strong>
+      </div>
+      <div class="hidden" id="projectionSegments"></div>
+      <div class="hidden" id="projectionDetails"></div>
+      <div class="hidden" id="targetFootnote"></div>
+    </article>
+
+    <article class="panel bento-card bento-health-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">STORE HEALTH</div>
+          <h2>Achievement Toko</h2>
+        </div>
+        <button class="icon-btn subtle" data-go-page="targets" title="Lihat target"><i data-lucide="arrow-up-right"></i></button>
+      </div>
+      <div class="bento-hex-wrap" id="storeHealthHex">
+        <div class="achievement-gauge hidden" id="achievementGauge"></div>
+      </div>
+      <div class="bento-health-list" id="storeHealthList"></div>
+      <div class="bento-health-foot" id="achievementMeta">Target: <strong>—</strong> · Sisa <strong>—</strong></div>
+      <span class="hidden" id="achievementMonthLabel"></span>
+      <span class="hidden" id="dashboardAchievementValue"></span>
+    </article>
+  </div>
+
+  <!-- ROW 3: Top Products | Payment Bubbles | Recent Highlights | Store Insight -->
+  <div class="bento-row-3">
+    <article class="panel bento-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">PRODUCT RANKING</div>
+          <h2>Top Produk</h2>
+        </div>
+        <button class="bento-pill-btn" data-go-page="executive" type="button">Semua</button>
+      </div>
+      <div class="bento-bar-list" id="dashboardTopProducts"><div class="empty-inline">Memuat produk…</div></div>
+    </article>
+
+    <article class="panel bento-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">PAYMENT MIX</div>
+          <h2>Payment Breakdown</h2>
+        </div>
+        <button class="bento-pill-btn" data-go-page="payment" type="button">Detail</button>
+      </div>
+      <div class="bento-bubble-stage" id="dashboardPaymentBubbles"><div class="empty-inline">Memuat payment…</div></div>
+    </article>
+
+    <article class="panel bento-card">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">STORE SIGNALS</div>
+          <h2>Highlight Aktivitas</h2>
+        </div>
+        <button class="bento-pill-btn" data-go-page="executive" type="button">View all</button>
+      </div>
+      <div class="bento-feed-list" id="dashboardRecentFeed"><div class="empty-inline">Memuat aktivitas…</div></div>
+    </article>
+
+    <article class="panel bento-card bento-insight-card" id="dashboardAiInsightCard">
+      <div class="bento-insight-head">
+        <span class="insight-sparkle"><i data-lucide="sparkles"></i></span>
+        <strong>Store Insight</strong>
+      </div>
+      <p class="bento-insight-copy" id="dashboardAiInsightText">Menganalisis performa omzet, pace harian, dan kontribusi kategori toko…</p>
+      <div class="bento-insight-art" aria-hidden="true">
+        <svg viewBox="0 0 120 120" fill="none">
+          <defs>
+            <linearGradient id="insightRingGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c6a6f0"/>
+              <stop offset="50%" stop-color="#57c8e9"/>
+              <stop offset="100%" stop-color="#76e6aa"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="60" cy="60" rx="40" ry="26" transform="rotate(-32 60 60)" stroke="url(#insightRingGrad)" stroke-width="14" stroke-linecap="round"/>
+          <ellipse cx="60" cy="60" rx="40" ry="26" transform="rotate(-32 60 60)" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="28 180" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <button class="bento-insight-link" data-go-page="executive" type="button">Lihat analisis lengkap <i data-lucide="arrow-right"></i></button>
+    </article>
+  </div>
+
+  <!-- ROW 4: Daily Sales Trend + Daily Intensity Calendar -->
+  <div class="bento-row-4">
+    <article class="panel bento-card dashboard-daily">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">SALES PERFORMANCE</div>
+          <h2>Tren Omzet Harian</h2>
+          <p class="panel-subtitle" id="revenuePeriodLabel">—</p>
+        </div>
+        <div class="panel-actions">
+          <span class="chart-purpose-tag trend">HARIAN</span>
+          <span class="legend-dot lavender"></span>
+          <span class="legend-label" id="revenueMetricLabel">Gross sales</span>
+        </div>
+      </div>
+      <div class="chart-summary-row">
+        <div><strong id="revenueTotal">—</strong><small>Omzet pada periode terpilih</small></div>
+        <div class="change-pill" id="revenueChange">—</div>
+      </div>
+      <div class="chart-area"><canvas id="dashboardDailyTrend" aria-label="Tren omzet harian"></canvas><div class="chart-empty hidden" id="revenueChartEmpty">Tidak ada data omzet pada periode ini.</div></div>
+    </article>
+
+    <article class="panel bento-card dashboard-calendar">
+      <div class="dashboard-calendar-head">
+        <div>
+          <div class="panel-kicker">DAILY SALES INTENSITY</div>
+          <h2>Kalender Omzet Harian</h2>
+          <p class="panel-subtitle" id="calendarMonthLabel">—</p>
+        </div>
+        <span class="calendar-month-pill" id="calendarDataLabel">MTD</span>
+      </div>
+      <div class="dashboard-calendar-legend">
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch"></i>Rp 0</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch level-1"></i>Rendah</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch level-2"></i>Sedang</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch level-3"></i>Tinggi</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch event"></i>Event</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch anomaly"></i>Anomali</span>
+      </div>
+      <div class="calendar-weekdays"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+      <div class="calendar-grid" id="calendarGrid"><div class="empty-inline">Loading calendar…</div></div>
+      <div class="calendar-tooltip hidden" id="calendarTooltip" role="status" aria-live="polite"></div>
+      <div class="calendar-hint" id="calendarHint">Arahkan kursor ke tanggal untuk melihat detail omzet.</div>
+      <div class="calendar-stat-grid">
+        <div class="calendar-stat"><strong id="calendarTransactions">—</strong><span>Struk POS</span></div>
+        <div class="calendar-stat"><strong id="calendarUnits">—</strong><span>Unit Terjual</span></div>
+        <div class="calendar-stat"><strong id="calendarAverage">—</strong><span>Avg Struk</span></div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ROW 5: Full-Width Team Performance & Risk Table -->
+  <article class="panel bento-card table-panel bento-risk-panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kicker">TEAM PERFORMANCE WATCH</div>
+        <h2>Performa Tim &amp; Pencapaian Target</h2>
+      </div>
+      <button class="bento-pill-btn" data-go-page="staff" type="button">View all</button>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table bento-risk-table">
+        <thead>
+          <tr>
+            <th>STAFF</th>
+            <th>SCORE / ACH</th>
+            <th>TREN HARIAN</th>
+            <th>STRUK POS</th>
+            <th>PROGRESS TARGET</th>
+            <th>OMZET</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody id="dashboardStaffRiskBody">
+          <tr><td colspan="7" class="table-empty">Memuat performa tim…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <div class="source-note" id="dashboardSourceNote"><i data-lucide="info"></i><span>Data ditampilkan dari Dashboard 2 dan diperbarui sesuai periode yang dipilih.</span></div>
+</section>

@@ -1,0 +1,46 @@
+<section class="page" id="page-staff" data-page-section="staff">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">PEOPLE / PERFORMANCE MONITORING</div>
+      <h1>Staff <span class="heading-accent">performance.</span></h1>
+      <p>Monitor pencapaian individu, kontribusi kategori, dan peringkat sales dalam satu tampilan.</p>
+    </div>
+    <div class="heading-meta"><span class="meta-label">Team members in data</span><strong id="staffCountLabel">—</strong></div>
+  </div>
+
+  <div class="staff-page-toolbar">
+    <div class="staff-view-toggle" role="group" aria-label="Staff view mode">
+      <button type="button" class="staff-view-btn active" data-staff-view="profile"><i data-lucide="user-round"></i> Profile View</button>
+      <button type="button" class="staff-view-btn" data-staff-view="leaderboard"><i data-lucide="trophy"></i> Leaderboard View</button>
+    </div>
+    <div class="staff-toolbar-right"><label class="field-compact staff-category-filter"><span>Ranking kategori</span><select id="staffCategoryFilter"><option value="">Semua kategori</option></select></label><div class="staff-period-note" id="staffPeriodLabel">—</div></div>
+  </div>
+
+  <div class="staff-note"><i data-lucide="info"></i><span>Data staff mengikuti sheet Staff, sementara pencapaian dan kontribusi diambil dari Data Sales serta Breakdown. Foto dapat diunggah langsung dari halaman ini dan disimpan ke Google Drive.</span></div>
+  <div class="staff-reconciliation" id="staffReconciliation">Memeriksa kesesuaian total omzet staff dan toko…</div>
+  <div class="staff-status-legend"><strong>Legenda status:</strong><span class="legend-status positive">Target tercapai</span><span class="legend-status ontrack">On track</span><span class="legend-status above">Di atas rata-rata</span><span class="legend-status near">Dekat rata-rata</span><span class="legend-status push">Perlu dorongan</span><span class="legend-status critical">Kritis</span><span class="legend-status neutral">Belum ada sales/target</span></div>
+
+  <section id="staffProfileView" class="staff-view-panel">
+    <div id="staffProfileContent" class="panel loading-panel">Loading staff performance…</div>
+  </section>
+
+  <section id="staffLeaderboardView" class="staff-view-panel hidden">
+    <article class="panel staff-leaderboard-panel">
+      <div class="staff-leaderboard-toolbar">
+        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
+        <div class="staff-basis-toggle" role="group" aria-label="Ranking basis">
+          <button type="button" class="staff-basis-btn active" data-staff-basis="unit">Basis Unit (Device)</button>
+          <button type="button" class="staff-basis-btn" data-staff-basis="struk">Basis Struk (POS)</button>
+        </div>
+      </div>
+      <div class="table-scroll staff-leaderboard-scroll">
+        <table class="data-table staff-leaderboard-table">
+          <thead><tr><th>#</th><th>Nama Sales</th><th>Sales</th><th>Rata-rata Tim</th><th>vs Tim</th><th>Target</th><th>Ach %</th><th>Estimasi</th><th>Basket Size</th><th>Struk</th><th>Unit</th><th>Tren Harian</th><th>Status</th></tr></thead>
+          <tbody id="staffLeaderboardBody"><tr><td colspan="13" class="table-empty">Loading leaderboard…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="staff-leaderboard-foot" id="staffLeaderboardFoot">—</div>
+    </article>
+  </section>
+  <input type="file" id="staffPhotoInput" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="Upload staff photo">
+</section>

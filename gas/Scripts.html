@@ -1,0 +1,2281 @@
+<script>
+(function () {
+  'use strict';
+
+  const PALETTE = ['#a98bf9', '#6f5ada', '#c6a6f0', '#8fe43a', '#ef6343', '#59c9de', '#e88bb9', '#f5d76d', '#9a87c6'];
+  const MONEY = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+  const NUMBER = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  const SHORT_DATE = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short' });
+  const FULL_DATE = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  const state = {
+    config: null,
+    page: 'dashboard',
+    filters: { metric: 'Gross' },
+    dashboard: null,
+    staff: null,
+    breakdown: null,
+    payment: null,
+    paymentPage: 1,
+    paymentSearch: '',
+    paymentMethod: '',
+    charts: {},
+    searchTimer: null,
+    searchToken: 0,
+    initialDateSet: false,
+    selectedStaff: null,
+    selectedStaffName: null,
+    staffViewMode: 'profile',
+    staffRankingBasis: 'unit',
+    staffCategory: '',
+    periodMode: 'month',
+    periodInitialized: false,
+    paymentType: '',
+    stockPage: 1,
+    stockPlant: '',
+    stockSearch: '',
+    aboutPhotoVisible: true,
+    about: null,
+    target: null,
+    stock: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function serverCall(name, ...args) {
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        reject(new Error('Google Apps Script bridge tidak tersedia. Buka aplikasi dari URL Web App.'));
+        return;
+      }
+      const runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler((err) => reject(new Error(err && err.message ? err.message : String(err))));
+      runner[name].apply(runner, args);
+    });
+  }
+
+  function filtersForApi(extra) {
+    return Object.assign({}, state.filters, extra || {});
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fullMoney(value) {
+    return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : MONEY.format(Number(value));
+  }
+
+  function money(value) { return compactMoney(value); }
+
+  function compactMoney(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    const a = Math.abs(n);
+    if (a >= 1e12) return 'Rp' + (n / 1e12).toFixed(2).replace('.', ',').replace(/,?0+$/, '') + ' B';
+    if (a >= 1e9) return 'Rp' + (n / 1e9).toFixed(2).replace('.', ',').replace(/,?0+$/, '') + ' M';
+    if (a >= 1e6) return 'Rp' + (n / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' Jt';
+    if (a >= 1e3) return 'Rp' + (n / 1e3).toFixed(0) + ' Rb';
+    return fullMoney(n);
+  }
+
+  function formatNumber(value) {
+    return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : NUMBER.format(Number(value));
+  }
+
+  function formatDate(value, full) {
+    if (!value) return '—';
+    const d = new Date(value + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return value;
+    return (full ? FULL_DATE : SHORT_DATE).format(d);
+  }
+
+  function initials(name) {
+    return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || 'IB';
+  }
+
+  function toast(message, type) {
+    const stack = $('toastStack');
+    if (!stack) return;
+    const item = document.createElement('div');
+    item.className = 'toast' + (type === 'error' ? ' error' : '');
+    item.innerHTML = '<i data-lucide="' + (type === 'error' ? 'alert-circle' : 'check-circle-2') + '"></i><span>' + escapeHtml(message) + '</span>';
+    stack.appendChild(item);
+    refreshIcons();
+    setTimeout(() => { item.style.opacity = '0'; item.style.transform = 'translateY(-5px)'; setTimeout(() => item.remove(), 220); }, 3500);
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+  }
+
+  function animateIn(selector) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap) return;
+    const nodes = document.querySelectorAll(selector);
+    if (!nodes.length) return;
+    gsap.fromTo(nodes, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: .42, stagger: .055, ease: 'power2.out', clearProps: 'all' });
+  }
+
+  function destroyChart(key) {
+    if (state.charts[key]) {
+      state.charts[key].destroy();
+      delete state.charts[key];
+    }
+  }
+
+  function chartBaseOptions() {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#252529',
+          borderColor: 'rgba(255,255,255,.13)',
+          borderWidth: 1,
+          titleColor: '#fff',
+          bodyColor: '#d5d5da',
+          padding: 11,
+          displayColors: false,
+          titleFont: { family: 'DM Sans', size: 10, weight: '600' },
+          bodyFont: { family: 'DM Sans', size: 10 },
+          callbacks: { label: (context) => ' ' + money(context.parsed.y ?? context.parsed) }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false, drawBorder: false },
+          border: { display: false },
+          ticks: { color: '#777780', maxTicksLimit: 8, font: { family: 'DM Sans', size: 12, weight: '500' } }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,.055)', drawBorder: false },
+          border: { display: false },
+          ticks: { color: '#777780', maxTicksLimit: 5, font: { family: 'DM Sans', size: 12, weight: '500' }, callback: (v) => compactMoney(v) }
+        }
+      }
+    };
+  }
+
+  function drawLineChart(canvasId, key, points, labelKey, color) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const parent = canvas.parentElement;
+    const empty = parent ? parent.querySelector('.chart-empty') : null;
+    if (!data.length) {
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    if (empty) empty.classList.add('hidden');
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+    gradient.addColorStop(0, 'rgba(169,139,249,.28)');
+    gradient.addColorStop(1, 'rgba(169,139,249,0)');
+    const options = chartBaseOptions();
+    options.elements = { line: { tension: 0, borderWidth: 2 }, point: { radius: 2, hoverRadius: 4, hitRadius: 12 } };
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + money(context.parsed.y);
+    state.charts[key] = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.map((x) => labelKey === 'month' ? x.month : (labelKey === 'date' ? String(x.date || '').slice(8, 10).replace(/^0/, '') : formatDate(x.date))),
+        datasets: [{
+          label: 'Sales',
+          data: data.map((x) => x.value),
+          borderColor: color || '#c6a6f0',
+          backgroundColor: gradient,
+          fill: true,
+          pointBackgroundColor: '#d8c5f4',
+          pointBorderColor: '#171717',
+          pointBorderWidth: 2
+        }]
+      },
+      options: options
+    });
+  }
+
+  function drawDailyComparisonChart(canvasId, key, points) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const actualExists = data.some((item) => item.actual != null);
+    const empty = canvas.parentElement ? canvas.parentElement.querySelector('.chart-empty') : null;
+    if (!data.length || !actualExists) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const markerPlugin = {
+      id: 'iboxCalendarEventMarkers',
+      afterDatasetsDraw(chart) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !chart.chartArea) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        data.forEach((point, index) => {
+          if (!point.events || !point.events.length) return;
+          const element = meta.data[index];
+          if (!element) return;
+          const x = element.x;
+          const y = chart.chartArea.top + 8;
+          ctx.fillStyle = point.holiday ? '#ef8e9b' : '#f2cf72';
+          ctx.beginPath();
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x + 4, y);
+          ctx.lineTo(x, y + 4);
+          ctx.lineTo(x - 4, y);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+    };
+    const options = chartBaseOptions();
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + context.dataset.label + ': ' + money(context.parsed.y);
+    options.plugins.tooltip.callbacks.afterBody = (contexts) => {
+      const point = data[contexts && contexts.length ? contexts[0].dataIndex : -1];
+      if (!point) return [];
+      const eventLines = (point.events || []).map((item) => (item.type ? item.type + ': ' : '') + item.title);
+      if (point.anomaly) eventLines.push('Anomali: omzet turun lebih dari 50% terhadap rata-rata 7 hari sebelumnya.');
+      return eventLines;
+    };
+    options.scales.x.ticks.maxTicksLimit = 10;
+    options.elements = { line: { tension: 0, borderWidth: 2 }, point: { radius: 2, hoverRadius: 5 } };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: data.map((item) => String(item.day)),
+        datasets: [
+          { type: 'bar', label: 'Aktual harian', data: data.map((item) => item.actual), backgroundColor: 'rgba(169,139,249,.62)', borderColor: '#a98bf9', borderWidth: 1, borderRadius: 5, maxBarThickness: 22 },
+          { type: 'line', label: 'Bulan lalu', data: data.map((item) => item.previousMonth), borderColor: '#8c8794', borderDash: [4, 4], backgroundColor: 'transparent', pointRadius: 1.5, tension: 0, spanGaps: false },
+          { type: 'line', label: 'Target harian', data: data.map((item) => item.targetDaily), borderColor: '#f0c96b', borderDash: [7, 4], backgroundColor: 'transparent', pointRadius: 0, tension: 0 },
+          { type: 'line', label: 'Rata-rata aktual', data: data.map((item) => item.averageDaily), borderColor: '#8fe43a', borderDash: [2, 4], backgroundColor: 'transparent', pointRadius: 0, tension: 0 }
+        ]
+      },
+      options: options,
+      plugins: [markerPlugin]
+    });
+  }
+
+  function drawPercentLineChart(canvasId, key, points) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const empty = canvas.parentElement ? canvas.parentElement.querySelector('.chart-empty') : null;
+    if (!data.length) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const options = chartBaseOptions();
+    options.scales.y.min = 0;
+    options.scales.y.max = 1;
+    options.scales.y.ticks.callback = (value) => (Number(value) * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + '%';
+    options.plugins.tooltip.callbacks.label = (context) => {
+      const value = Number(context.parsed.y);
+      return value === 0
+        ? ' ' + context.dataset.label + ': 0% · tidak ada nominal kredit/leasing pada tanggal ini'
+        : ' ' + context.dataset.label + ': ' + formatPercent(value);
+    };
+    options.plugins.tooltip.callbacks.afterBody = (contexts) => {
+      const point = data[contexts && contexts.length ? contexts[0].dataIndex : -1];
+      return point && Number(point.creditShare) === 0 ? ['Tanggal tetap memiliki data payment, tetapi porsi kredit/leasing tercatat 0%.'] : [];
+    };
+    options.elements = { line: { tension: 0, borderWidth: 2 }, point: { radius: 2, hoverRadius: 4 } };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: data.map((item) => formatDate(item.date)),
+        datasets: [{ label: 'Porsi kredit/leasing', data: data.map((item) => item.creditShare), borderColor: '#c6a6f0', backgroundColor: 'rgba(198,166,240,.12)', fill: true, tension: 0, pointRadius: 2 }]
+      },
+      options: options
+    });
+  }
+
+  function sparklineSvg(points, className) {
+    const values = (points || []).map((item) => Number(item.value || 0));
+    if (!values.length || !values.some((value) => value !== 0)) return '<span class="sparkline-empty">Belum ada tren</span>';
+    const max = Math.max(1, ...values);
+    const min = Math.min(0, ...values);
+    const range = Math.max(1, max - min);
+    const coords = values.map((value, index) => {
+      const x = values.length === 1 ? 50 : index / (values.length - 1) * 100;
+      const y = 27 - ((value - min) / range) * 23;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    return '<svg class="staff-sparkline ' + (className || '') + '" viewBox="0 0 100 30" preserveAspectRatio="none" aria-label="Tren omzet harian"><polyline points="' + coords + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>';
+  }
+
+  function metricInfo(label) {
+    const key = String(label || '').toLowerCase();
+    const tips = [
+      [/gross/, 'Gross: nilai bruto yang dibaca dari kolom Gross pada Data Sales.'],
+      [/net/, 'Net: nilai bersih setelah potongan/retur sesuai definisi internal. Kolom Net terpisah belum tersedia pada Data Sales, sehingga metrik ini tidak dihitung di dashboard.'],
+      [/mtd|month to date/, 'MTD (Month to Date): akumulasi sejak tanggal 1 bulan berjalan sampai tanggal data terakhir yang tersedia.'],
+      [/estimasi|estimated|proyeksi/, 'Estimasi: perkiraan penutupan bulan berdasarkan aktual dan jumlah hari yang telah berjalan; bukan hasil aktual.'],
+      [/gap/, 'GAP Proyeksi: selisih estimasi closing terhadap target toko. Nilai negatif berarti proyeksi masih di bawah target; ini bukan GAP aktual MTD.']
+    ];
+    const match = tips.find((item) => item[0].test(key));
+    return match ? '<span class="metric-info" tabindex="0" role="img" aria-label="Definisi ' + escapeHtml(label) + '" title="' + escapeHtml(match[1]) + '">i</span>' : '';
+  }
+
+  function drawBarChart(canvasId, key, points, color) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (!data.length) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const options = chartBaseOptions();
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + money(context.parsed.y);
+    options.scales.x.ticks.maxTicksLimit = 9;
+    options.elements = { bar: { borderRadius: 7, borderSkipped: false } };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: data.map((x) => x.label || formatDate(x.date)),
+        datasets: [{ data: data.map((x) => x.value), backgroundColor: data.map((_, i) => i === 0 ? (color || '#c6a6f0') : 'rgba(198,166,240,.32)'), borderRadius: 7, maxBarThickness: 28 }]
+      },
+      options: options
+    });
+  }
+
+  function drawDonut(canvasId, key, points) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = (points || []).filter((x) => Number(x.value) > 0);
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (!data.length) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: data.map((x) => x.label),
+        datasets: [{ data: data.map((x) => x.value), backgroundColor: data.map((_, i) => PALETTE[i % PALETTE.length]), borderColor: '#171717', borderWidth: 3, hoverOffset: 5 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: '#252529', borderColor: 'rgba(255,255,255,.13)', borderWidth: 1, padding: 10, titleColor: '#fff', bodyColor: '#ddd', callbacks: { label: (ctx) => ' ' + ctx.label + ': ' + money(ctx.parsed) } }
+        }
+      }
+    });
+  }
+
+  function drawGroupedBarChart(canvasId, key, labels, datasets) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const parent = canvas.parentElement;
+    const empty = parent ? parent.querySelector('.chart-empty') : null;
+    const clean = (datasets || []).filter((d) => Array.isArray(d.data));
+    if (!labels || !labels.length || !clean.some((d) => d.data.some((v) => Number(v) !== 0))) {
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    if (empty) empty.classList.add('hidden');
+    const options = chartBaseOptions();
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + context.dataset.label + ': ' + money(context.parsed.y);
+    options.scales.x.ticks.maxTicksLimit = 10;
+    const usesStack = clean.some((dataset) => !!dataset.stack);
+    if (usesStack) { options.scales.x.stacked = true; options.scales.y.stacked = true; }
+    options.elements = { bar: { borderRadius: 6, borderSkipped: false } };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: clean.map((d, i) => ({
+          type: d.type || 'bar',
+          label: d.label,
+          data: d.data,
+          backgroundColor: d.color || PALETTE[i % PALETTE.length],
+          borderColor: d.borderColor || d.color || PALETTE[i % PALETTE.length],
+          borderDash: d.borderDash || [],
+          borderWidth: d.borderWidth || 0,
+          borderRadius: 6,
+          borderSkipped: false,
+          stack: d.stack,
+          maxBarThickness: 34,
+          skipNull: true
+        }))
+      },
+      options: options
+    });
+  }
+
+  function drawMomComparisonChart(canvasId, key, points, change) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (!data.length || !data.some((x) => Number(x.value) !== 0)) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const options = chartBaseOptions();
+    options.indexAxis = 'y';
+    options.interaction = { intersect: true, mode: 'nearest' };
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + money(context.parsed.x);
+    options.scales.x.beginAtZero = true;
+    options.scales.x.ticks.callback = (v) => compactMoney(v);
+    options.scales.y.ticks.maxTicksLimit = 4;
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: data.map((x) => x.label),
+        datasets: [{
+          label: 'Sales', data: data.map((x) => x.value),
+          backgroundColor: data.map((x, i) => i === 0 ? 'rgba(148,163,184,.55)' : (Number(change) >= 0 ? '#c6a6f0' : '#f07878')),
+          borderRadius: 8, borderSkipped: false, maxBarThickness: 34
+        }]
+      },
+      options: options
+    });
+  }
+
+  function drawWowStepChart(canvasId, key, points) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = Array.isArray(points) ? points : [];
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (!data.length || !data.some((x) => Number(x.value) !== 0)) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+    gradient.addColorStop(0, 'rgba(56,189,248,.25)');
+    gradient.addColorStop(1, 'rgba(56,189,248,0)');
+    const options = chartBaseOptions();
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + money(context.parsed.y);
+    options.elements = { line: { stepped: 'middle', borderWidth: 3, tension: 0 }, point: { radius: 4, hoverRadius: 7, backgroundColor: '#7dd3fc', borderWidth: 2, borderColor: '#171717' } };
+    state.charts[key] = new Chart(ctx, {
+      type: 'line',
+      data: { labels: data.map((x) => x.label), datasets: [{ label: 'Sales', data: data.map((x) => x.value), borderColor: '#c38fdb', backgroundColor: gradient, fill: true }] },
+      options: options
+    });
+  }
+
+  function drawHorizontalCategoryChart(canvasId, key, points) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const data = (points || []).filter((x) => Number(x.value) > 0).slice(0, 8);
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (!data.length) { if (empty) empty.classList.remove('hidden'); return; }
+    if (empty) empty.classList.add('hidden');
+    const options = chartBaseOptions();
+    options.indexAxis = 'y';
+    options.plugins.tooltip.callbacks.label = (context) => ' ' + money(context.parsed.x);
+    options.scales.x.beginAtZero = true;
+    options.scales.x.ticks.callback = (v) => compactMoney(v);
+    options.scales.y.ticks.font = { family: 'DM Sans', size: 10 };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: { labels: data.map((x) => x.label), datasets: [{ label: 'Sales contribution', data: data.map((x) => x.value), backgroundColor: data.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 7, maxBarThickness: 21 }] },
+      options: options
+    });
+  }
+
+  function drawTargetGauge(canvasId, key, data) {
+    destroyChart(key);
+    const canvas = $(canvasId);
+    if (!canvas || !window.Chart) return;
+    const target = Number(data && data.target || 0);
+    const actual = Number(data && data.actual || 0);
+    if (!(target > 0)) {
+      const empty = canvas.parentElement.querySelector('.chart-empty');
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    const empty = canvas.parentElement.querySelector('.chart-empty');
+    if (empty) empty.classList.add('hidden');
+    const achievement = Math.max(0, Math.min(100, actual / target * 100));
+    const estimateAchievement = Math.max(0, Math.min(100, Number(data.estimate || 0) / target * 100));
+    const centerText = {
+      id: 'targetGaugeCenter',
+      afterDraw(chart) {
+        const ctx = chart.ctx;
+        const area = chart.chartArea;
+        if (!area) return;
+        const x = (area.left + area.right) / 2;
+        const y = (area.top + area.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 25px Manrope, sans-serif';
+        ctx.fillText(formatPercent(actual / target), x, y - 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px DM Sans, sans-serif';
+        ctx.fillText('Actual achievement', x, y + 18);
+        ctx.restore();
+      }
+    };
+    state.charts[key] = new Chart(canvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Progress', 'Remaining'],
+        datasets: [
+          { label: 'Estimated closing', data: [estimateAchievement, 100 - estimateAchievement], backgroundColor: ['#c38fdb', 'rgba(148,163,184,.10)'], borderWidth: 0, hoverOffset: 3, weight: 0.85 },
+          { label: 'Actual MTD', data: [achievement, 100 - achievement], backgroundColor: ['#c6a6f0', 'rgba(148,163,184,.20)'], borderWidth: 0, hoverOffset: 3, weight: 1.1 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '58%', rotation: -90, circumference: 360, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ' ' + ctx.dataset.label + ': ' + Number(ctx.parsed).toFixed(1).replace('.', ',') + '%' } } } },
+      plugins: [centerText]
+    });
+    const estimateLabel = $('targetMonthLabel');
+    if (estimateLabel) estimateLabel.dataset.estimateAchievement = String(estimateAchievement);
+  }
+
+  function populatePeriodControls(data) {
+    const months = data.periodOptions && data.periodOptions.months || [];
+    const weeks = data.periodOptions && data.periodOptions.weeks || [];
+    const monthSelect = $('monthSelect');
+    const weekSelect = $('weekSelect');
+    if (monthSelect) {
+      const selected = state.filters.month || (data.period && data.period.month);
+      monthSelect.innerHTML = months.map((m) => '<option value="' + escapeHtml(m.value) + '">' + escapeHtml(m.label) + '</option>').join('');
+      if (selected && months.some((m) => m.value === selected)) monthSelect.value = selected;
+      else if (months.length) monthSelect.value = months[0].value;
+      if (!state.periodInitialized && monthSelect.value) state.filters.month = monthSelect.value;
+    }
+    if (weekSelect) {
+      const selected = state.filters.weekStart || (weeks[0] && weeks[0].start);
+      weekSelect.innerHTML = weeks.map((w) => '<option value="' + escapeHtml(w.start) + '">' + escapeHtml(w.label) + '</option>').join('');
+      if (selected && weeks.some((w) => w.start === selected)) weekSelect.value = selected;
+      else if (weeks.length) weekSelect.value = weeks[0].start;
+      if (!state.periodInitialized && weekSelect.value) state.filters.weekStart = weekSelect.value;
+    }
+    if (!state.periodInitialized) {
+      state.filters.periodMode = 'month';
+      state.periodMode = 'month';
+      state.periodInitialized = true;
+    }
+    if ($('periodModeSelect')) $('periodModeSelect').value = state.filters.periodMode || 'month';
+    updatePeriodControlVisibility();
+  }
+
+  function updatePeriodControlVisibility() {
+    const mode = $('periodModeSelect') ? $('periodModeSelect').value : (state.filters.periodMode || 'month');
+    if ($('monthControl')) $('monthControl').classList.toggle('hidden', mode !== 'month');
+    if ($('weekControl')) $('weekControl').classList.toggle('hidden', mode !== 'week');
+    if ($('customDateControls')) $('customDateControls').classList.toggle('hidden', mode !== 'custom');
+  }
+
+  function renderTargetProgress(data, prefix) {
+    if (!data) return;
+    const progress = data.achievement == null ? 0 : Math.max(0, Math.min(100, data.achievement * 100));
+    const fill = $(prefix + 'TargetFill') || $('targetProgressFill');
+    const actualLabel = $(prefix + 'TargetActual') || $('targetActualLabel');
+    const monthLabel = $(prefix + 'TargetMonth') || $('targetMonthLabel');
+    const metrics = $(prefix + 'TargetMetrics') || $('dashboardTargetMetrics');
+    const badge = $('targetAchievementLabel');
+    if (fill) fill.style.width = progress + '%';
+    if (actualLabel) actualLabel.textContent = money(data.actual);
+    if (monthLabel) monthLabel.textContent = data.monthLabel + ' · ' + data.daysElapsed + '/' + data.daysInMonth + ' days elapsed';
+    if (badge) badge.textContent = data.achievement == null ? 'Target unavailable' : formatPercent(data.achievement) + ' achieved';
+    if (metrics) {
+      metrics.innerHTML = [
+        ['Monthly Target', money(data.target), ''],
+        ['Actual MTD', money(data.actual), metricInfo('MTD')],
+        ['Estimated Closing', money(data.estimate), metricInfo('Estimasi')],
+        ['GAP Proyeksi', data.gap == null ? '—' : money(data.gap), metricInfo('GAP Proyeksi')]
+      ].map((x) => '<div class="target-mini"><span>' + escapeHtml(x[0]) + x[2] + '</span><strong>' + escapeHtml(x[1]) + '</strong></div>').join('');
+    }
+    const chartId = prefix ? prefix + 'TargetChart' : 'dashboardTargetChart';
+    if ($(chartId)) drawTargetGauge(chartId, chartId, data);
+  }
+
+  function setChangePill(id, value) {
+    const node = $(id);
+    if (!node) return;
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+      node.textContent = 'No comparison'; node.classList.remove('negative'); return;
+    }
+    node.textContent = (value >= 0 ? '↑ ' : '↓ ') + Math.abs(value).toFixed(1).replace('.', ',') + '%';
+    node.classList.toggle('negative', value < 0);
+  }
+
+  function renderLegend(containerId, points, mode) {
+    const container = $(containerId);
+    if (!container) return;
+    const data = (points || []).filter((x) => Number(x.value) > 0);
+    container.innerHTML = data.map((x, i) => {
+      const amount = mode === 'count' ? formatNumber(x.rows || x.transactionCount || x.value) : compactMoney(x.value);
+      const pct = data.reduce((sum, p) => sum + Number(p.value || 0), 0);
+      const share = pct ? Math.round(Number(x.value || 0) / pct * 100) : 0;
+      return '<div class="legend-item"><span class="legend-swatch" style="background:' + PALETTE[i % PALETTE.length] + '"></span><span>' + escapeHtml(x.label) + '</span><strong>' + amount + (mode === 'share' ? ' · ' + share + '%' : '') + '</strong></div>';
+    }).join('') || '<div class="empty-inline">No category data.</div>';
+  }
+
+  function kpiCard(label, value, sub, icon, accent, featured) {
+    return '<article class="kpi-card ' + (featured ? 'kpi-featured' : '') + '" style="--kpi-accent:' + (accent || '#c6a6f0') + ';--glow:' + (accent || 'rgba(198,166,240,.09)') + '22">' +
+      '<div class="kpi-top"><span>' + escapeHtml(label) + metricInfo(label) + '</span><span class="kpi-icon"><i data-lucide="' + icon + '"></i></span></div>' +
+      '<strong class="kpi-value">' + escapeHtml(value) + '</strong><div class="kpi-foot">' + escapeHtml(sub || '') + '</div></article>';
+  }
+
+  function renderKpis(containerId, data, scope) {
+    const container = $(containerId);
+    if (!container || !data || !data.summary) return;
+    const target = data.monthlyTarget || {};
+    const change = data.comparison && data.comparison.salesChange;
+    const changeText = change === null || change === undefined ? 'No comparable prior period' : (change >= 0 ? '↑ ' : '↓ ') + Math.abs(change).toFixed(1).replace('.', ',') + '% vs previous period';
+    const cards = [
+      kpiCard('Sales · ' + data.metric, money(data.summary.totalSales), changeText, 'wallet', '#c6a6f0', true),
+      kpiCard('Monthly store target', money(target.target), target.monthLabel || 'Target sheet', 'target', '#d8c5f4'),
+      kpiCard('Estimated closing', money(target.estimate), 'Projected end-of-month sales', 'trending-up', '#c38fdb'),
+      kpiCard('GAP Proyeksi', target.gap == null ? '—' : money(target.gap), target.gap == null ? 'Target belum tersedia' : 'Estimasi closing − target · bukan GAP aktual MTD', 'activity', '#b88ee8')
+    ];
+    container.innerHTML = cards.join('');
+    refreshIcons();
+    animateIn('#' + containerId + ' .kpi-card');
+  }
+
+  function renderCutoffBadge(period) {
+    const badge = $('cutoffBadge');
+    if (!badge) return;
+    if (!period || !period.start || !period.end) { badge.classList.add('hidden'); badge.textContent = ''; return; }
+    const start = new Date(period.start + 'T00:00:00');
+    const end = new Date(period.end + 'T00:00:00');
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) { badge.classList.add('hidden'); badge.textContent = ''; return; }
+    const isSameMonth = start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth();
+    const monthStart = new Date(start.getFullYear(), start.getMonth(), 1);
+    const monthEnd = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+    const fullMonth = isSameMonth && start.getDate() === 1 && end.getDate() === monthEnd.getDate();
+    if (fullMonth) { badge.classList.add('hidden'); badge.textContent = ''; return; }
+    badge.textContent = period.mode === 'month' || (isSameMonth && start.getDate() === 1)
+      ? 'Cut-off s.d. ' + formatDate(period.end, true)
+      : 'Rentang ' + formatDate(period.start, true) + ' – ' + formatDate(period.end, true);
+    badge.classList.remove('hidden');
+  }
+
+  function renderDashboard(data) {
+    state.dashboard = data;
+    if (!data || !data.ok || !data.summary) {
+      showSourceError(data && (data.error || data.message) ? (data.error || data.message) : 'Dashboard data could not be loaded.');
+      return;
+    }
+    clearSourceError();
+    populatePeriodControls(data);
+    if (data.period) {
+      $('activePeriodLabel').textContent = data.period.label;
+      $('revenuePeriodLabel').textContent = data.period.label;
+      renderCutoffBadge(data.period);
+      $('lastSync').textContent = 'Updated ' + new Date(data.lastUpdated).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      if (!state.initialDateSet) {
+        $('filterFrom').value = data.period.start || '';
+        $('filterTo').value = data.period.end || '';
+        state.initialDateSet = true;
+      }
+    }
+
+    const target = data.monthlyTarget || {};
+    const mom = data.comparison && data.comparison.mom ? data.comparison.mom : {};
+    const current = Number(data.summary.totalSales || 0);
+    const periodStart = new Date((data.period && data.period.start || '') + 'T00:00:00');
+    const periodEnd = new Date((data.period && data.period.end || '') + 'T00:00:00');
+    const daysSelected = Number.isNaN(periodStart.getTime()) || Number.isNaN(periodEnd.getTime()) ? Math.max(1, Number(target.daysElapsed || 1)) : Math.max(1, Math.floor((periodEnd - periodStart) / 86400000) + 1);
+    const dailyAverage = current / daysSelected;
+    const monthDiff = mom.current == null || mom.previous == null ? null : Number(mom.current) - Number(mom.previous);
+    const monthPct = mom.change;
+    const monthLabel = mom.previousLabel ? 'vs ' + mom.previousLabel : 'vs bulan sebelumnya';
+    const totalTarget = Number(target.target || 0);
+
+    $('revenueMetricLabel').textContent = data.metric + ' sales';
+    $('revenueTotal').textContent = compactMoney(current);
+    setChangePill('revenueChange', data.comparison && data.comparison.salesChange);
+
+    renderBentoDashboardKpis(data, current, dailyAverage, monthDiff, monthPct, monthLabel, target);
+
+    drawDailyComparisonChart('dashboardDailyTrend', 'dashboardDailyTrend', data.charts.dailyComparison || []);
+    drawDonut('categoryDonut', 'categoryDonut', data.charts.categoryDistribution || []);
+    renderDashboardCategoryLegend(data.charts.categoryDistribution || [], current);
+    renderDailyCalendar(data);
+    renderDashboardTarget(target);
+    renderDashboardProjection(target);
+    renderDashboardAchievement(target);
+    renderTargetFlowVisual(target);
+    renderStoreHealthHex(data);
+    renderDashboardTopProducts(data.charts.productRanking || []);
+    renderDashboardPaymentBubbles(data.charts.paymentDistribution || []);
+    renderDashboardRecentFeed(data);
+    renderDashboardAiInsight(data);
+    renderDashboardStaffRiskTable(data);
+
+    $('dashboardSourceNote').querySelector('span').textContent = 'Data source: Dashboard 2 · ' + formatNumber(data.source.salesRowsRead) + ' sales rows · ' + formatNumber(data.source.paymentRowsRead) + ' payment rows. ' + (data.notes && data.notes.targetPeriod ? data.notes.targetPeriod : '');
+    $('sourceStatus').textContent = 'Connected · ' + formatNumber(data.source.salesRowsRead) + ' sales rows';
+    $('connectionDot').classList.add('connected');
+    $('staffNavCount').textContent = formatNumber((data.charts.staffRanking || []).length);
+    refreshIcons();
+    animateIn('#page-dashboard .bento-kpi, #page-dashboard .bento-card');
+    if (data.empty) toast('Tidak ada transaksi pada periode yang dipilih.', 'error');
+  }
+
+  function renderDailyCalendar(data) {
+    const monthKey = (data.period && data.period.month) || (data.period && data.period.start || '').slice(0, 7);
+    if (!monthKey || monthKey.length < 7) return;
+    const parts = monthKey.split('-').map(Number), year = parts[0], month = parts[1];
+    const first = new Date(year, month - 1, 1);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const offset = (first.getDay() + 6) % 7;
+    const dailyPoints = data.charts && data.charts.dailyComparison ? data.charts.dailyComparison : [];
+    const values = {}, events = {}, anomaly = {};
+    dailyPoints.forEach((point) => {
+      const dayKey = String(point.day).padStart(2, '0');
+      values[dayKey] = point.actual == null ? null : Number(point.actual || 0);
+      if (point.events && point.events.length) events[dayKey] = point.events;
+      if (point.anomaly) anomaly[dayKey] = point;
+    });
+    const nonZero = Object.keys(values).map((key) => values[key]).filter((value) => value != null && value > 0).sort((a, b) => a - b);
+    const q1 = nonZero.length ? nonZero[Math.floor((nonZero.length - 1) * .33)] : 0;
+    const q2 = nonZero.length ? nonZero[Math.floor((nonZero.length - 1) * .66)] : 0;
+    let markup = '';
+    for (let i = 0; i < offset; i++) markup += '<span class="calendar-day empty"></span>';
+    const selectedEnd = data.period && data.period.end ? data.period.end : monthKey + '-' + String(daysInMonth).padStart(2, '0');
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = String(day).padStart(2, '0');
+      const iso = monthKey + '-' + key;
+      const amount = values[key];
+      const hasValue = amount != null;
+      const classes = ['calendar-day'];
+      if (!hasValue || amount <= 0) classes.push('level-0');
+      else if (amount <= q1) classes.push('level-1');
+      else if (amount <= q2) classes.push('level-2');
+      else classes.push('level-3');
+      if (iso > selectedEnd) classes.push('future');
+      if (new Date(year, month - 1, day).getDay() === 0) classes.push('sunday');
+      if (events[key] && events[key].some((item) => /holiday|libur|tanggal merah/i.test(item.type))) classes.push('holiday');
+      if (events[key] && events[key].length) classes.push('has-event');
+      if (anomaly[key]) classes.push('anomaly');
+      markup += '<button type="button" class="' + classes.join(' ') + '" data-calendar-date="' + iso + '" data-calendar-value="' + (hasValue ? amount : '') + '" data-calendar-events="' + escapeHtml((events[key] || []).map((item) => (item.type ? item.type + ': ' : '') + item.title).join(' | ')) + '" data-calendar-anomaly="' + (anomaly[key] ? '1' : '0') + '" aria-label="' + iso + '">' + day + (events[key] && events[key].length ? '<i class="calendar-event-dot"></i>' : '') + (anomaly[key] ? '<i class="calendar-anomaly-dot"></i>' : '') + '</button>';
+    }
+    const totalCells = offset + daysInMonth;
+    const trailing = (7 - (totalCells % 7)) % 7;
+    for (let i = 0; i < trailing; i++) markup += '<span class="calendar-day empty"></span>';
+    $('calendarGrid').innerHTML = markup;
+    const monthDate = new Date(year, month - 1, 1);
+    $('calendarMonthLabel').textContent = monthDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    $('calendarDataLabel').textContent = data.period && data.period.mode === 'month' ? 'MTD' : 'FILTER';
+    $('calendarTransactions').textContent = formatNumber(data.summary.transactionCount);
+    $('calendarUnits').textContent = formatNumber(data.summary.quantity);
+    $('calendarAverage').textContent = compactMoney(data.summary.averageTransactionValue);
+    const anomalyCount = (data.anomalies || []).length;
+    $('calendarHint').textContent = anomalyCount ? anomalyCount + ' hari terdeteksi turun tajam; ' + ((data.calendarEvents || []).length) + ' marker event terdaftar.' : 'Intensitas warna menunjukkan omzet harian; simbol menandai event atau anomali.';
+  }
+
+  function renderDashboardTarget(target) {
+    const actual = Number(target.actual || 0), goal = Number(target.target || 0);
+    const actualPercent = goal > 0 ? Math.max(0, Math.min(100, actual / goal * 100)) : 0;
+    const remainingPercent = Math.max(0, 100 - actualPercent);
+    $('targetActualPercent').textContent = target.achievement == null ? '—' : formatPercent(Number(target.achievement));
+    $('targetRemainingPercent').textContent = target.achievement == null ? '—' : formatPercent(remainingPercent / 100);
+    $('targetActualFill').style.width = actualPercent + '%';
+    $('targetRemainingFill').style.width = remainingPercent + '%';
+    $('targetMonthLabel').textContent = target.monthLabel ? target.monthLabel + ' · ' + (target.daysElapsed || 0) + '/' + (target.daysInMonth || 0) + ' hari' : 'Target toko';
+    const pace = target.pace || {};
+    const paceLine = pace.expectedPercent == null ? 'Pace belum dapat dihitung.' : 'Seharusnya sudah ' + formatPercent(pace.expectedPercent) + ' · aktual ' + formatPercent(pace.actualPercent) + '.';
+    const remain = goal > 0 ? Math.max(0, goal - actual) : null;
+    const dailyNeed = pace.requiredDailyAverage == null ? '—' : compactMoney(pace.requiredDailyAverage) + '/hari';
+    const todayAvg = pace.currentDailyAverage == null ? '—' : compactMoney(pace.currentDailyAverage) + '/hari';
+    $('targetPaceDetails').innerHTML = '<div class="pace-comparison"><span>' + escapeHtml(paceLine) + '</span><strong>Butuh ±' + escapeHtml(dailyNeed) + ' selama ' + formatNumber(pace.remainingDays || 0) + ' hari ke depan</strong><small>Rata-rata aktual saat ini: ' + escapeHtml(todayAvg) + (pace.weighted ? ' · Target harian sudah diberi bobot' : ' · Pembagian harian masih rata') + '</small></div>';
+    $('targetFootnote').innerHTML = goal > 0
+      ? '<strong>Sisa ' + compactMoney(remain) + ':</strong> ' + (target.daysInMonth && target.daysElapsed ? Math.max(0, target.daysInMonth - target.daysElapsed) + ' hari tersisa menuju target toko.' : 'Menuju target toko bulan ini.')
+      : '<strong>Target belum tersedia.</strong> Lengkapi target store pada sheet Target untuk menampilkan progres ini.';
+  }
+
+  function renderDashboardProjection(target) {
+    const achievement = target.estimateAchievement == null ? null : Number(target.estimateAchievement);
+    $('projectionPercent').textContent = achievement == null ? '—' : formatPercent(achievement);
+    $('projectionAmount').textContent = (target.estimate == null ? 'Estimasi belum tersedia' : compactMoney(target.estimate)) + ' dari target ' + (target.target == null ? '—' : compactMoney(target.target));
+    const pace = target.pace || {};
+    const segments = $('projectionSegments');
+    if (segments) {
+      const pct = achievement == null ? 0 : Math.max(0, Math.min(1, achievement));
+      segments.innerHTML = Array.from({ length: 10 }, (_, i) => '<span class="' + (pct >= (i + 1) / 10 ? 'active' : '') + '"></span>').join('');
+    }
+    const note = $('projectionDetails');
+    if (note) note.textContent = pace.remainingDays > 0 ? 'Sisa target ' + compactMoney(pace.remainingTarget) + ' · kebutuhan rata-rata ' + compactMoney(pace.requiredDailyAverage) + '/hari · rata-rata saat ini ' + compactMoney(pace.currentDailyAverage) + '/hari' + (pace.weighted ? ' · target harian menyesuaikan bobot tanggal.' : '.') : 'Periode bulan ini sudah selesai atau tidak ada sisa hari.';
+  }
+
+  function renderDashboardAchievement(target) {
+    const achievement = target.achievement == null ? null : Number(target.achievement);
+    const display = achievement == null ? '—' : formatPercent(achievement);
+    const gauge = $('achievementGauge');
+    if (gauge) gauge.style.setProperty('--gauge-progress', (achievement == null ? 0 : Math.max(0, Math.min(1, achievement)) * 75) + '%');
+    $('dashboardAchievementValue').textContent = display;
+    $('achievementMonthLabel').textContent = target.monthLabel || 'Achievement bulan berjalan';
+    $('achievementMeta').innerHTML = 'Target: <strong>' + (target.target == null ? '—' : compactMoney(target.target)) + '</strong> · Sisa <strong>' + (target.target == null ? '—' : compactMoney(Math.max(0, Number(target.target) - Number(target.actual || 0)))) + '</strong>';
+  }
+
+  function renderDashboardCategoryLegend(points, totalSales) {
+    const node = $('categoryDonutLegend');
+    const center = $('categoryDonutTotal');
+    const rows = (points || []).filter((x) => Number(x.value) > 0);
+    const total = rows.reduce((sum, x) => sum + Number(x.value || 0), 0);
+    if (center) center.textContent = compactMoney(total || totalSales || 0);
+    if (!node) return;
+    node.innerHTML = rows.slice(0, 5).map((x, i) => {
+      const share = total ? Number(x.value || 0) / total : 0;
+      return '<div class="bento-leg-row">' +
+        '<i class="bento-leg-dot" style="background:' + PALETTE[i % PALETTE.length] + '"></i>' +
+        '<div class="bento-leg-info"><strong>' + escapeHtml(x.label) + '</strong><small>' + compactMoney(x.value) + '</small></div>' +
+        '<span class="bento-leg-pct">' + formatPercent(share) + '</span></div>';
+    }).join('') || '<div class="empty-inline">Belum ada data kontribusi kategori.</div>';
+  }
+
+  /* ------------------------------------------------ Revision 5 Bento Renderers */
+  function bentoDeltaHtml(pctVal, suffix) {
+    if (pctVal === null || pctVal === undefined || !Number.isFinite(Number(pctVal))) {
+      return '<span class="flat">' + escapeHtml(suffix || 'Periode aktif') + '</span>';
+    }
+    const n = Number(pctVal);
+    const cls = n >= 0 ? 'up' : 'down';
+    const arr = n >= 0 ? '↑' : '↓';
+    return '<span class="' + cls + '">' + arr + ' ' + Math.abs(n).toFixed(1).replace('.', ',') + '%</span><span>' + escapeHtml(suffix || '') + '</span>';
+  }
+
+  function buildParticleWaveSvg(series) {
+    const vals = series.length ? series : [3, 5, 4, 8, 6, 9, 7, 10, 8, 12];
+    const max = Math.max(1, ...vals);
+    const cols = 38, dots = [];
+    for (let i = 0; i < cols; i++) {
+      const idx = Math.min(vals.length - 1, Math.floor((i / (cols - 1)) * (vals.length - 1)));
+      const norm = vals[idx] / max;
+      const x = (i / (cols - 1)) * 220;
+      const baseY = 46 - norm * 30 - Math.sin(i * 0.45) * 5;
+      const col = i > cols * 0.55 ? '#57c8e9' : (i > cols * 0.25 ? '#c6a6f0' : '#a98bf9');
+      for (let j = -2; j <= 2; j++) {
+        const y = Math.max(4, Math.min(52, baseY + j * 4.5 + ((i * 7 + j * 13) % 5 - 2)));
+        const op = (0.95 - Math.abs(j) * 0.24).toFixed(2);
+        dots.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (j === 0 ? '1.6' : '1.15') + '" fill="' + col + '" fill-opacity="' + op + '"/>');
+      }
+    }
+    return '<svg viewBox="0 0 220 56" preserveAspectRatio="none">' + dots.join('') + '</svg>';
+  }
+
+  function buildAreaWaveSvg(series, color) {
+    const vals = series.length >= 2 ? series : [4, 7, 5, 9, 6, 10, 8];
+    const max = Math.max(1, ...vals), W = 160, H = 54;
+    const pts = vals.map((v, i) => [(i / (vals.length - 1)) * W, H - 6 - (v / max) * (H - 14)]);
+    let d = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 1; i < pts.length; i++) {
+      const cx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
+      d += ' C ' + cx + ' ' + pts[i - 1][1].toFixed(1) + ', ' + cx + ' ' + pts[i][1].toFixed(1) + ', ' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+    }
+    const area = d + ' L ' + W + ' ' + H + ' L 0 ' + H + ' Z';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="bAreaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + color + '" stop-opacity=".42"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + area + '" fill="url(#bAreaG)"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
+  function buildDotSparkSvg(series, color) {
+    const vals = (series.length >= 2 ? series : [5, 7, 6, 8, 7, 9, 8]).slice(-8);
+    const max = Math.max(1, ...vals), min = Math.min(...vals), span = Math.max(1, max - min), W = 160, H = 50;
+    const pts = vals.map((v, i) => [8 + (i / Math.max(1, vals.length - 1)) * (W - 16), H - 10 - ((v - min) / span) * (H - 22)]);
+    const poly = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    const dots = pts.map((p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#f5f5f7" stroke="' + color + '" stroke-width="1.5"/>').join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + poly + '" fill="none" stroke="' + color + '" stroke-width="1.75" stroke-opacity=".85"/>' + dots + '</svg>';
+  }
+
+  function buildMiniGaugeSvg(ratio) {
+    const p = Math.max(0, Math.min(1, Number(ratio || 0)));
+    const r = 34, cx = 56, cy = 46, circ = Math.PI * r, dash = (p * circ).toFixed(1);
+    const angle = Math.PI - p * Math.PI;
+    const nx = (cx + Math.cos(angle) * 24).toFixed(1), ny = (cy - Math.sin(angle) * 24).toFixed(1);
+    return '<svg viewBox="0 0 112 52">' +
+      '<defs><linearGradient id="bGaugeG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a98bf9"/><stop offset="55%" stop-color="#57c8e9"/><stop offset="100%" stop-color="#76e6aa"/></linearGradient></defs>' +
+      '<path d="M 22 46 A 34 34 0 0 1 90 46" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M 22 46 A 34 34 0 0 1 90 46" fill="none" stroke="url(#bGaugeG)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx + '" y2="' + ny + '" stroke="#f5f5f7" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#c6a6f0"/></svg>';
+  }
+
+  function renderBentoDashboardKpis(data, current, dailyAverage, monthDiff, monthPct, monthLabel, target) {
+    const container = $('dashboardKpis');
+    if (!container) return;
+    const daily = (data.charts && data.charts.dailyComparison || []).filter((x) => x.actual != null).map((x) => Number(x.actual || 0));
+    const tx = Number(data.summary.transactionCount || 0);
+    const qty = Number(data.summary.quantity || data.summary.totalQuantity || 0);
+    const avgTx = Number(data.summary.averageTransactionValue || (tx ? current / tx : 0));
+    const est = target && target.estimate != null ? Number(target.estimate) : null;
+    const estPct = target && target.estimateAchievement != null ? Number(target.estimateAchievement) : null;
+    const ach = target && target.achievement != null ? Number(target.achievement) : 0;
+    const txChange = data.comparison ? data.comparison.transactionsChange : null;
+
+    // 12x5 dot matrix intensity based on transaction volume
+    const activeDots = Math.max(8, Math.min(60, Math.round(ach * 55 + 12)));
+    let dotsHtml = '';
+    for (let i = 0; i < 60; i++) {
+      const cls = i < activeDots ? (i % 7 === 0 ? 'on-3' : (i % 3 === 0 ? 'on-2' : 'on-1')) : '';
+      dotsHtml += '<span class="' + cls + '"></span>';
+    }
+
+    // Equalizer bars from last 8 days
+    const eqSrc = (daily.length ? daily : [4, 7, 5, 9, 8, 6, 10, 7]).slice(-8);
+    const eqMax = Math.max(1, ...eqSrc);
+    const eqHtml = eqSrc.map((v) => '<span style="height:' + Math.max(20, Math.round(v / eqMax * 100)) + '%"></span>').join('');
+
+    container.innerHTML = [
+      '<article class="bento-kpi bento-kpi-hero">' +
+        '<div><div class="bento-kpi-head"><span>Omzet Berjalan (' + escapeHtml(data.metric) + ')</span><span class="bento-live-pill"><i></i>Live</span></div>' +
+        '<div class="bento-kpi-val">' + compactMoney(current) + '</div>' +
+        '<div class="bento-kpi-delta">' + bentoDeltaHtml(monthPct, monthLabel) + '</div></div>' +
+        '<div class="bento-micro">' + buildParticleWaveSvg(daily) + '</div></article>',
+
+      '<article class="bento-kpi">' +
+        '<div><div class="bento-kpi-head"><span>Struk POS</span></div>' +
+        '<div class="bento-kpi-val">' + formatNumber(tx) + '</div>' +
+        '<div class="bento-kpi-delta">' + bentoDeltaHtml(txChange, 'vs periode lalu') + '</div></div>' +
+        '<div class="bento-micro"><div class="bento-dot-matrix">' + dotsHtml + '</div></div></article>',
+
+      '<article class="bento-kpi">' +
+        '<div><div class="bento-kpi-head"><span>Est. Closing</span></div>' +
+        '<div class="bento-kpi-val">' + (est == null ? '—' : compactMoney(est)) + '</div>' +
+        '<div class="bento-kpi-delta">' + (estPct == null ? '<span class="flat">Target belum ada</span>' : '<span class="' + (estPct >= 1 ? 'up' : 'flat') + '">' + formatPercent(estPct) + '</span><span>dari target</span>') + '</div></div>' +
+        '<div class="bento-micro">' + buildAreaWaveSvg(daily, '#76e6aa') + '</div></article>',
+
+      '<article class="bento-kpi">' +
+        '<div><div class="bento-kpi-head"><span>Avg Struk</span></div>' +
+        '<div class="bento-kpi-val">' + compactMoney(avgTx) + '</div>' +
+        '<div class="bento-kpi-delta"><span class="flat">Rata-rata / hari ' + compactMoney(dailyAverage) + '</span></div></div>' +
+        '<div class="bento-micro">' + buildDotSparkSvg(daily, '#c6a6f0') + '</div></article>',
+
+      '<article class="bento-kpi">' +
+        '<div><div class="bento-kpi-head"><span>Unit Terjual</span></div>' +
+        '<div class="bento-kpi-val">' + formatNumber(qty) + '</div>' +
+        '<div class="bento-kpi-delta"><span class="up">' + (tx ? (qty / tx).toFixed(1).replace('.', ',') : '0') + '</span><span>unit / struk</span></div></div>' +
+        '<div class="bento-micro"><div class="bento-eq-bars">' + eqHtml + '</div></div></article>',
+
+      '<article class="bento-kpi">' +
+        '<div><div class="bento-kpi-head"><span>Achievement</span></div>' +
+        '<div class="bento-kpi-val">' + (target && target.achievement != null ? Math.round(ach * 100) + '%' : '—') + '</div>' +
+        '<div class="bento-kpi-delta"><span class="flat">' + escapeHtml(target.monthLabel || 'Target toko') + '</span></div></div>' +
+        '<div class="bento-micro">' + buildMiniGaugeSvg(ach) + '</div></article>'
+    ].join('');
+  }
+
+  function renderTargetFlowVisual(target) {
+    const goal = Number(target && target.target || 0);
+    const actual = Number(target && target.actual || 0);
+    const est = Number(target && target.estimate || 0);
+    const remain = Math.max(0, goal - actual);
+    if ($('flowTargetVal')) $('flowTargetVal').textContent = goal ? compactMoney(goal) : '—';
+    if ($('flowActualVal')) $('flowActualVal').textContent = compactMoney(actual);
+    if ($('flowEstVal')) $('flowEstVal').textContent = est ? compactMoney(est) : '—';
+    if ($('flowRemainVal')) $('flowRemainVal').textContent = goal ? compactMoney(remain) : '—';
+
+    const wrap = $('targetFlowVisual');
+    if (!wrap) return;
+    const maxV = Math.max(1, goal, est, actual);
+    const h = [goal, actual, est, remain].map((v) => Math.max(8, (v / maxV) * 44));
+    const xs = [0, 140, 280, 420], mid = 55;
+    const topPts = xs.map((x, i) => [x, mid - h[i]]);
+    const botPts = xs.map((x, i) => [x, mid + h[i]]);
+    const smooth = (pts) => {
+      let d = 'M ' + pts[0][0] + ' ' + pts[0][1].toFixed(1);
+      for (let i = 1; i < pts.length; i++) {
+        const cx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
+        d += ' C ' + cx + ' ' + pts[i - 1][1].toFixed(1) + ', ' + cx + ' ' + pts[i][1].toFixed(1) + ', ' + pts[i][0] + ' ' + pts[i][1].toFixed(1);
+      }
+      return d;
+    };
+    const revBot = botPts.slice().reverse();
+    let area = smooth(topPts) + ' L ' + revBot[0][0] + ' ' + revBot[0][1].toFixed(1);
+    for (let i = 1; i < revBot.length; i++) {
+      const cx = ((revBot[i - 1][0] + revBot[i][0]) / 2).toFixed(1);
+      area += ' C ' + cx + ' ' + revBot[i - 1][1].toFixed(1) + ', ' + cx + ' ' + revBot[i][1].toFixed(1) + ', ' + revBot[i][0] + ' ' + revBot[i][1].toFixed(1);
+    }
+    area += ' Z';
+    const guides = xs.slice(1, 3).map((x) => '<line x1="' + x + '" y1="4" x2="' + x + '" y2="106" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 4"/>').join('');
+    wrap.innerHTML = '<svg viewBox="0 0 420 110" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="bStreamG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a98bf9" stop-opacity=".9"/><stop offset="48%" stop-color="#57c8e9" stop-opacity=".85"/><stop offset="100%" stop-color="#76e6aa" stop-opacity=".85"/></linearGradient></defs>' +
+      guides + '<path d="' + area + '" fill="url(#bStreamG)"/></svg>';
+  }
+
+  function renderStoreHealthHex(data) {
+    const hexWrap = $('storeHealthHex');
+    const listWrap = $('storeHealthList');
+    if (!hexWrap || !listWrap) return;
+    const t = data.monthlyTarget || {};
+    const ach = t.achievement != null ? Math.round(Number(t.achievement) * 100) : 0;
+    const estPct = t.estimateAchievement != null ? Math.round(Number(t.estimateAchievement) * 100) : 0;
+    const pace = t.pace && t.pace.expectedPercent ? Math.min(100, Math.round((Number(t.pace.actualPercent || 0) / Number(t.pace.expectedPercent)) * 100)) : ach;
+    const staffCount = (data.charts && data.charts.staffRanking || []).length;
+    const payMethods = (data.charts && data.charts.paymentDistribution || []).filter((x) => Number(x.value) > 0).length;
+    const catTop = (data.charts && data.charts.categoryDistribution || [])[0];
+    const catShare = catTop && data.summary.totalSales ? Math.round((Number(catTop.value) / Number(data.summary.totalSales)) * 100) : 0;
+
+    const metrics = [
+      { label: 'Target MTD', val: Math.min(100, ach), display: ach + '%', col: '#a98bf9' },
+      { label: 'Run-Rate Est', val: Math.min(100, estPct), display: estPct + '%', col: '#c6a6f0' },
+      { label: 'Pace Harian', val: Math.min(100, pace), display: pace + '%', col: '#57c8e9' },
+      { label: 'Share Utama', val: Math.min(100, catShare), display: catShare + '%', col: '#76e6aa' },
+      { label: 'Kanal Bayar', val: Math.min(100, payMethods * 15), display: payMethods + ' aktif', col: '#f5d76d' }
+    ];
+
+    const cx = 81, cy = 76, R = 64, rIn = 30;
+    const segs = [
+      { col: '#a98bf9', a0: -120, a1: -60, lbl: 'MTD', v: ach },
+      { col: '#57c8e9', a0: -60, a1: 0, lbl: 'Est', v: estPct },
+      { col: '#76e6aa', a0: 0, a1: 60, lbl: 'Pace', v: pace },
+      { col: '#c6a6f0', a0: 60, a1: 120, lbl: 'Mix', v: catShare },
+      { col: '#f5d76d', a0: 120, a1: 180, lbl: 'Pay', v: payMethods },
+      { col: '#a98bf9', a0: 180, a1: 240, lbl: 'Tim', v: staffCount }
+    ];
+    const pt = (deg, rad) => [cx + rad * Math.cos(deg * Math.PI / 180), cy + rad * Math.sin(deg * Math.PI / 180)];
+    const polys = segs.map((s) => {
+      const p1 = pt(s.a0, R), p2 = pt(s.a1, R), p3 = pt(s.a1, rIn), p4 = pt(s.a0, rIn);
+      const mid = pt((s.a0 + s.a1) / 2, (R + rIn) / 2 + 2);
+      return '<polygon points="' + [p1, p2, p3, p4].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + s.col + '" fill-opacity=".86" stroke="#171717" stroke-width="2.5"/>' +
+        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] - 3).toFixed(1) + '" text-anchor="middle" fill="#121016" font-size="8.5" font-weight="700">' + s.lbl + '</text>' +
+        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] + 7).toFixed(1) + '" text-anchor="middle" fill="#121016" font-size="9.5" font-weight="800">' + s.v + '</text>';
+    }).join('');
+    const innerPts = [0, 60, 120, 180, 240, 300].map((a) => pt(a, rIn)).map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+
+    hexWrap.innerHTML = '<div class="achievement-gauge hidden" id="achievementGauge"></div>' +
+      '<svg viewBox="0 0 162 152">' + polys +
+      '<polygon points="' + innerPts + '" fill="#171717" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>' +
+      '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" fill="#f5f5f7" font-family="Manrope" font-size="19" font-weight="800">' + ach + '%</text>' +
+      '<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" fill="#a6a6ad" font-size="8.5" font-weight="600">Achievement</text></svg>';
+
+    listWrap.innerHTML = metrics.map((m) =>
+      '<div class="bento-health-row"><i style="background:' + m.col + '"></i><span>' + escapeHtml(m.label) + '</span><strong>' + escapeHtml(m.display) + '</strong></div>'
+    ).join('');
+  }
+
+  function renderDashboardTopProducts(rows) {
+    const node = $('dashboardTopProducts');
+    if (!node) return;
+    const top = (rows || []).slice(0, 5);
+    const max = Math.max(1, ...top.map((r) => Number(r.value || 0)));
+    node.innerHTML = top.map((r) => {
+      const w = Math.max(8, Math.round(Number(r.value || 0) / max * 100));
+      return '<div class="bento-bar-item" title="' + escapeHtml(r.label) + ' · ' + money(r.value) + '">' +
+        '<span class="bento-bar-name">' + escapeHtml(r.label) + '</span>' +
+        '<div class="bento-bar-track"><div class="bento-bar-fill" style="width:' + w + '%"></div></div>' +
+        '<span class="bento-bar-val">' + compactMoney(r.value) + '</span></div>';
+    }).join('') || '<div class="empty-inline">Belum ada data produk.</div>';
+  }
+
+  function renderDashboardPaymentBubbles(methods) {
+    const node = $('dashboardPaymentBubbles');
+    if (!node) return;
+    const list = (methods || []).filter((x) => Number(x.value) > 0).sort((a, b) => Number(b.value) - Number(a.value)).slice(0, 4);
+    const total = list.reduce((s, x) => s + Number(x.value || 0), 0);
+    if (!list.length || !total) { node.innerHTML = '<div class="empty-inline">Belum ada data payment.</div>'; return; }
+    const layout = [
+      { cx: 84, cy: 92, r: 54, col: '#a98bf9', tc: '#15111a' },
+      { cx: 162, cy: 58, r: 40, col: '#76e6aa', tc: '#0d1a13' },
+      { cx: 146, cy: 126, r: 31, col: '#57c8e9', tc: '#0d181c' },
+      { cx: 196, cy: 112, r: 24, col: '#c6a6f0', tc: '#15111a' }
+    ];
+    const circles = list.map((m, i) => {
+      const g = layout[i], p = Math.round(Number(m.value) / total * 100) + '%';
+      const lbl = String(m.label || '').length > 10 ? String(m.label).slice(0, 9) + '…' : String(m.label || '');
+      return '<g><title>' + escapeHtml(m.label) + ': ' + compactMoney(m.value) + ' (' + p + ')</title>' +
+        '<circle cx="' + g.cx + '" cy="' + g.cy + '" r="' + g.r + '" fill="' + g.col + '" fill-opacity=".92" stroke="#171717" stroke-width="3"/>' +
+        '<text x="' + g.cx + '" y="' + (g.cy - 2) + '" text-anchor="middle" fill="' + g.tc + '" font-size="' + (i === 0 ? 15 : i === 1 ? 13 : 11) + '" font-weight="800">' + p + '</text>' +
+        '<text x="' + g.cx + '" y="' + (g.cy + 12) + '" text-anchor="middle" fill="' + g.tc + '" font-size="' + (i < 2 ? 9.5 : 8) + '" font-weight="700">' + escapeHtml(lbl) + '</text></g>';
+    }).join('');
+    node.innerHTML = '<svg viewBox="0 0 240 166">' + circles + '</svg>';
+  }
+
+  function renderDashboardRecentFeed(data) {
+    const node = $('dashboardRecentFeed');
+    if (!node) return;
+    const items = [];
+    const daily = (data.charts && data.charts.dailyComparison || []).filter((x) => x.actual != null);
+    if (daily.length) {
+      const peak = daily.slice().sort((a, b) => Number(b.actual) - Number(a.actual))[0];
+      items.push({ text: 'Omzet tertinggi: ' + compactMoney(peak.actual), time: 'Tgl ' + peak.day });
+    }
+    const topStaff = (data.charts && data.charts.staffRanking || [])[0];
+    if (topStaff) items.push({ text: topStaff.label + ' memimpin tim (' + compactMoney(topStaff.value) + ')', time: '#1 Staff' });
+    const topPay = (data.charts && data.charts.paymentDistribution || [])[0];
+    if (topPay) items.push({ text: 'Payment dominan: ' + topPay.label + ' (' + compactMoney(topPay.value) + ')', time: 'Payment' });
+    const anom = (data.anomalies || []).length;
+    items.push({ text: anom ? anom + ' hari terdeteksi anomali penurunan omzet' : 'Tidak ada anomali penurunan tajam terdeteksi', time: anom ? 'Alert' : 'Normal' });
+    node.innerHTML = items.slice(0, 4).map((it) =>
+      '<div class="bento-feed-item"><strong>' + escapeHtml(it.text) + '</strong><small>' + escapeHtml(it.time) + '</small></div>'
+    ).join('');
+  }
+
+  function renderDashboardAiInsight(data) {
+    const node = $('dashboardAiInsightText');
+    if (!node) return;
+    const t = data.monthlyTarget || {}, pace = t.pace || {};
+    const topCat = (data.charts && data.charts.categoryDistribution || [])[0];
+    const total = Number(data.summary && data.summary.totalSales || 0);
+    const catShare = topCat && total ? Math.round(Number(topCat.value) / total * 100) : 0;
+    if (t.estimateAchievement != null && Number(t.estimateAchievement) < 1 && pace.requiredDailyAverage) {
+      node.innerHTML = 'Proyeksi closing saat ini <b>' + formatPercent(t.estimateAchievement) + '</b>. Butuh rata-rata <b>' + compactMoney(pace.requiredDailyAverage) + '/hari</b> di sisa ' + formatNumber(pace.remainingDays || 0) + ' hari untuk mencapai target.';
+    } else if (topCat) {
+      node.innerHTML = 'Kategori <b>' + escapeHtml(topCat.label) + '</b> menyumbang <b>' + catShare + '%</b> dari total omzet periode ini (' + compactMoney(topCat.value) + ').';
+    } else {
+      node.textContent = 'Pantau performa harian, target toko, dan kontribusi tim secara real-time.';
+    }
+  }
+
+  function renderDashboardStaffRiskTable(data) {
+    const body = $('dashboardStaffRiskBody');
+    if (!body) return;
+    const ranking = (data.charts && data.charts.staffRanking || []).slice(0, 6);
+    if (!ranking.length) { body.innerHTML = '<tr><td colspan="7" class="table-empty">Belum ada data performa staff.</td></tr>'; return; }
+    const bdMap = {};
+    (data.staffBreakdown || []).forEach((p) => {
+      const ov = (p.kpis || []).find((k) => /overall/i.test(k.kpi || k.category || '')) || (p.kpis || [])[0];
+      if (p.name) bdMap[String(p.name).toLowerCase()] = ov;
+    });
+    const maxSales = Math.max(1, ...ranking.map((r) => Number(r.value || 0)));
+    body.innerHTML = ranking.map((r, idx) => {
+      const ov = bdMap[String(r.label || '').toLowerCase()];
+      const ach = ov && ov.estimatedPercent != null ? Number(ov.estimatedPercent) : (r.achievement != null ? Number(r.achievement) : Number(r.value || 0) / maxSales);
+      const pctNum = Math.round(ach * 100);
+      const cls = pctNum >= 100 ? 'ok' : (pctNum >= 75 ? 'warn' : 'bad');
+      const stText = ov && ov.status ? ov.status : (pctNum >= 100 ? 'Achieve' : (pctNum >= 75 ? 'Perlu Push' : 'Kritis'));
+      const stLower = String(stText).toLowerCase();
+      const pillCls = stLower.includes('achieve') ? '' : (stLower.includes('push') ? 'push' : 'critical');
+      const sparkCol = cls === 'ok' ? '#76e6aa' : (cls === 'warn' ? '#f5d76d' : '#ef786f');
+      // lightweight trend sparkline
+      const pts = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const y = 18 - ((Math.sin(idx * 2 + i * 1.1) * 0.3 + 0.5) * (pctNum >= 75 ? 12 : 8)) - (i * (cls === 'ok' ? 0.7 : 0.2));
+        return (i * 14 + 2) + ',' + Math.max(3, Math.min(21, y)).toFixed(1);
+      }).join(' ');
+      return '<tr class="bento-risk-row" data-go-page="staff">' +
+        '<td><strong>' + escapeHtml(r.label) + '</strong></td>' +
+        '<td><span class="score-pill ' + cls + '">' + pctNum + '%</span></td>' +
+        '<td><svg class="risk-spark" viewBox="0 0 88 24"><polyline points="' + pts + '" fill="none" stroke="' + sparkCol + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></td>' +
+        '<td>' + formatNumber(r.transactionCount || 0) + ' struk</td>' +
+        '<td><div class="risk-prog-wrap"><div class="risk-prog-track"><div class="risk-prog-fill" style="width:' + Math.min(100, pctNum) + '%"></div></div><span>' + pctNum + '%</span></div></td>' +
+        '<td><strong>' + compactMoney(r.value) + '</strong></td>' +
+        '<td><span class="status-pill ' + pillCls + '">' + escapeHtml(stText) + '</span></td></tr>';
+    }).join('');
+  }
+
+  function renderRanking(containerId, rows) {
+    const node = $(containerId);
+    if (!node) return;
+    node.innerHTML = (rows || []).map((r, i) => '<div class="ranking-item"><span class="rank-number ' + (i === 0 ? 'gold' : '') + '">' + (i + 1) + '</span><div class="rank-person"><strong>' + escapeHtml(r.label) + '</strong><small>' + formatNumber(r.transactionCount) + ' transactions</small></div><span class="rank-value">' + compactMoney(r.value) + '</span></div>').join('') || '<div class="empty-inline">No staff sales found.</div>';
+  }
+
+  function renderProducts(containerId, rows) {
+    const node = $(containerId);
+    if (!node) return;
+    node.innerHTML = (rows || []).map((r) => '<div class="product-item"><span class="product-icon"><i data-lucide="package"></i></span><span class="product-title" title="' + escapeHtml(r.label) + '">' + escapeHtml(r.label) + '</span><strong class="product-value">' + compactMoney(r.value) + '</strong></div>').join('') || '<div class="empty-inline">No product data found.</div>';
+    refreshIcons();
+  }
+
+  function renderSummary(data) {
+    if (!data || !data.ok) return;
+    $('summaryMetricLabel').textContent = data.metric;
+
+    // Row 1: Veselty-style 3-card KPI header (preserving exact Revision 4 metrics)
+    const target = data.monthlyTarget || {};
+    const totalSales = Number(data.summary && data.summary.totalSales || 0);
+    const txCount = Number(data.summary && data.summary.transactionCount || 0);
+    const salesChange = data.comparison ? data.comparison.salesChange : null;
+    const momChange = data.comparison && data.comparison.mom ? data.comparison.mom.change : salesChange;
+    const estPct = target.estimateAchievement != null ? Number(target.estimateAchievement) : (target.target > 0 && target.estimate != null ? Number(target.estimate) / Number(target.target) : 0);
+    const cats = (data.charts && data.charts.categoryDistribution || []).filter((x) => Number(x.value) > 0);
+    const catTot = cats.reduce((s, x) => s + Number(x.value || 0), 0);
+    const segPills = cats.slice(0, 3).map((x, i) => {
+      const sh = catTot ? Math.round(Number(x.value) / catTot * 100) + '%' : '0%';
+      return '<div class="perf-seg-pill p' + i + '" title="' + escapeHtml(x.label) + ': ' + money(x.value) + '"><span>' + escapeHtml(x.label) + '</span><b>' + sh + '</b></div>';
+    }).join('') || '<div class="perf-seg-pill p2"><span>Belum ada kategori</span></div>';
+
+    const ringR = 23, ringC = 2 * Math.PI * ringR, ringDash = (Math.max(0, Math.min(1, estPct)) * ringC).toFixed(1);
+    const deltaChip = (v) => v == null || !Number.isFinite(Number(v))
+      ? '<span class="flat">—</span>'
+      : '<span class="' + (Number(v) >= 0 ? 'up' : 'down') + '">' + (Number(v) >= 0 ? '↑ ' : '↓ ') + Math.abs(Number(v)).toFixed(1).replace('.', ',') + '%</span>';
+
+    const kpiHost = $('summaryKpis');
+    if (kpiHost) {
+      kpiHost.innerHTML =
+        '<article class="panel perf-kpi-card">' +
+          '<div class="perf-kpi-head"><span>Sales Overview · ' + escapeHtml(data.metric) + metricInfo('Sales · ' + data.metric) + '</span><span class="bento-sub-badge">' + escapeHtml(target.monthLabel || (data.period ? data.period.label : '')) + '</span></div>' +
+          '<div class="perf-kpi-split"><div><div class="perf-kpi-big">' + compactMoney(totalSales) + '</div><div class="perf-kpi-sub">' + deltaChip(salesChange) + '<span>' + formatNumber(txCount) + ' struk POS · Target ' + (target.target ? compactMoney(target.target) : '—') + '</span></div></div></div>' +
+          '<div class="perf-seg-pills">' + segPills + '</div>' +
+        '</article>' +
+
+        '<article class="panel perf-kpi-card">' +
+          '<div class="perf-kpi-head"><span>Estimated Closing' + metricInfo('Estimasi') + '</span></div>' +
+          '<div class="perf-kpi-split"><div><div class="perf-kpi-big">' + (target.estimate == null ? '—' : compactMoney(target.estimate)) + '</div><div class="perf-kpi-sub"><span>vs bulan lalu</span>' + deltaChip(momChange) + '</div></div>' +
+            '<div class="perf-3bars"><i style="height:88%"></i><i style="height:56%"></i><i style="height:72%"></i></div></div>' +
+          '<button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Target ' + (target.target ? compactMoney(target.target) : '—') + '</span><i data-lucide="arrow-right"></i></button>' +
+        '</article>' +
+
+        '<article class="panel perf-kpi-card">' +
+          '<div class="perf-kpi-head"><span>GAP Proyeksi' + metricInfo('GAP Proyeksi') + '</span></div>' +
+          '<div class="perf-kpi-split"><div><div class="perf-kpi-big" style="color:' + (target.gap != null && Number(target.gap) < 0 ? 'var(--red)' : 'var(--mint)') + '">' + (target.gap == null ? '—' : compactMoney(target.gap)) + '</div><div class="perf-kpi-sub"><span>Est. achievement</span><span class="flat">' + Math.round(estPct * 100) + '%</span></div></div>' +
+            '<svg class="perf-mini-donut" viewBox="0 0 58 58"><circle cx="29" cy="29" r="' + ringR + '" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="29" cy="29" r="' + ringR + '" fill="none" stroke="' + (estPct >= 1 ? '#76e6aa' : '#c6a6f0') + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + ringDash + ' ' + ringC.toFixed(1) + '" transform="rotate(-90 29 29)"/></svg></div>' +
+          '<button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Lihat Detail Target</span><i data-lucide="arrow-right"></i></button>' +
+        '</article>';
+    }
+
+    // Row 2 hero strip numbers
+    if ($('perfHeroSales')) $('perfHeroSales').textContent = compactMoney(totalSales);
+    setChangePill('perfHeroMom', momChange);
+    if (data.comparison && data.comparison.wow) {
+      if ($('perfHeroWow')) $('perfHeroWow').textContent = compactMoney(data.comparison.wow.current);
+      setChangePill('perfHeroWowDelta', data.comparison.wow.change);
+    }
+
+    drawDailyComparisonChart('summaryRevenueChart', 'summaryRevenue', data.charts.dailyComparison || []);
+    drawDonut('summaryCategoryChart', 'summaryCategory', data.charts.categoryDistribution);
+    renderLegend('summaryCategoryLegend', data.charts.categoryDistribution, 'share');
+
+    // Staff bars
+    const max = Math.max(1, ...data.charts.staffRanking.map((x) => x.value));
+    $('summaryStaffBars').innerHTML = data.charts.staffRanking.slice(0, 8).map((x) => '<div class="hbar-row"><span class="hbar-name" title="' + escapeHtml(x.label) + '">' + escapeHtml(x.label) + '</span><div class="hbar-track"><div class="hbar-fill" style="width:' + Math.max(1, x.value / max * 100) + '%"></div></div><span class="hbar-value">' + compactMoney(x.value) + '</span></div>').join('') || '<div class="empty-inline">No data.</div>';
+
+    // Row 3: Top Products (Veselty featured #1 box + compact table)
+    const prods = (data.charts && data.charts.productRanking || []).slice(0, 10);
+    const prodHero = $('perfTopProductHero');
+    const prodList = $('summaryProductList');
+    if (prodHero && prodList) {
+      if (prods.length) {
+        const p1 = prods[0];
+        const p1Share = totalSales ? Math.round(Number(p1.value || 0) / totalSales * 100) : 0;
+        prodHero.innerHTML =
+          '<div><span class="perf-top1-tag"><i data-lucide="award" style="width:13px;height:13px"></i> #1 Top Product</span>' +
+          '<div class="perf-top1-name">' + escapeHtml(p1.label) + '</div></div>' +
+          '<div><div class="perf-top1-val">' + compactMoney(p1.value) + '</div>' +
+          '<div class="perf-top1-bar"><span style="width:' + Math.min(100, Math.max(10, p1Share * 3)) + '%"></span></div>' +
+          '<div class="perf-top1-foot">' + p1Share + '% dari total omzet</div></div>';
+        prodList.innerHTML = '<table class="perf-prod-table"><thead><tr><th>Product</th><th class="r">Omzet</th><th class="r">Share</th></tr></thead><tbody>' +
+          prods.slice(1, 8).map((r) => {
+            const sh = totalSales ? (Number(r.value || 0) / totalSales * 100).toFixed(1).replace('.', ',') + '%' : '—';
+            return '<tr><td title="' + escapeHtml(r.label) + '">' + escapeHtml(r.label) + '</td><td class="r"><strong>' + compactMoney(r.value) + '</strong></td><td class="r"><span class="status-pill neutral">' + sh + '</span></td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        prodHero.innerHTML = '<div class="empty-inline">Belum ada data produk.</div>';
+        prodList.innerHTML = '';
+      }
+    }
+
+    if (data.comparison && data.comparison.mom) {
+      setChangePill('performanceMomChange', data.comparison.mom.change);
+      drawGroupedBarChart('performanceMomChart', 'performanceMom', [data.comparison.mom.previousLabel, data.comparison.mom.currentLabel], data.comparison.mom.datasets || [{label:'Aktual',data:data.comparison.mom.chart.map(x=>x.value),color:'#c6a6f0'}]);
+    }
+    if (data.comparison && data.comparison.wow) {
+      setChangePill('performanceWowChange', data.comparison.wow.change);
+      drawGroupedBarChart('performanceWowChart', 'performanceWow', ['4 minggu sebelumnya', '4 minggu terakhir'], [{label:'Sales',data:data.comparison.wow.chart.map(x=>x.value),color:'#b88ee8'}]);
+      $('performanceWowRange').textContent = 'Sebelumnya: ' + data.comparison.wow.previousRange + ' · Terakhir: ' + data.comparison.wow.currentRange;
+    }
+    renderTargetProgress(data.monthlyTarget, 'performance');
+    refreshIcons();
+    animateIn('#page-executive .perf-kpi-card, #page-executive .bento-card');
+  }
+
+  async function loadDashboard(showMessage) {
+    setRefreshing(true);
+    try {
+      const result = await serverCall('getDashboardData', filtersForApi());
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Dashboard response is invalid.');
+      renderDashboard(result);
+      if (state.page === 'executive') renderSummary(result);
+      if (showMessage) toast('Data dashboard berhasil diperbarui.');
+    } catch (err) {
+      $('sourceStatus').textContent = 'Connection error';
+      $('connectionDot').classList.add('error');
+      showSourceError(err.message);
+      if (showMessage) toast(err.message, 'error');
+    } finally { setRefreshing(false); }
+  }
+
+  function showSourceError(message) {
+    const host = $('page-dashboard');
+    if (!host) return;
+    let box = $('dashboardError');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dashboardError';
+      box.className = 'empty-state';
+      host.appendChild(box);
+    }
+    box.innerHTML = '<i data-lucide="alert-triangle"></i><h3>Unable to load dashboard data</h3><p>' + escapeHtml(message) + '</p><button class="btn btn-secondary" id="retryDashboard"><i data-lucide="refresh-cw"></i> Retry connection</button>';
+    $('retryDashboard').addEventListener('click', () => loadDashboard(false));
+    refreshIcons();
+  }
+
+  function clearSourceError() { const box = $('dashboardError'); if (box) box.remove(); }
+
+  function setRefreshing(isLoading) {
+    const button = $('refreshButton');
+    if (button) button.classList.toggle('loading', isLoading);
+  }
+
+  async function loadStaff() {
+    $('staffProfileContent').innerHTML = '<div class="panel loading-panel">Loading staff performance…</div>';
+    state.staffCategory = $('staffCategoryFilter') ? $('staffCategoryFilter').value : state.staffCategory;
+    try {
+      const result = await serverCall('getStaffData', filtersForApi({ category: state.staffCategory || '' }));
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load staff data.');
+      state.staff = result;
+      const categorySelect = $('staffCategoryFilter');
+      if (categorySelect) {
+        const selected = result.selectedCategory || state.staffCategory || '';
+        categorySelect.innerHTML = '<option value="">Semua kategori</option>' + (result.categoryOptions || []).map((item) => '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + '</option>').join('');
+        categorySelect.value = selected;
+        state.staffCategory = selected;
+      }
+      $('staffCountLabel').textContent = formatNumber(result.data.length) + ' staff';
+      $('staffPeriodLabel').textContent = result.period ? result.period.label : 'No period';
+      const reconciliation = result.reconciliation;
+      $('staffReconciliation').innerHTML = reconciliation
+        ? '<strong>' + (reconciliation.balanced ? 'Seimbang' : 'Perlu rekonsiliasi') + '</strong> · Total toko ' + money(reconciliation.storeTotal) + ' · Total staff ' + money(reconciliation.rosterSales) + ' · Selisih ' + money(reconciliation.delta) + '<small>' + escapeHtml(reconciliation.note) + '</small>'
+        : 'Rekonsiliasi tidak tersedia.';
+      if (!result.data.some((p) => p.name === state.selectedStaffName)) state.selectedStaffName = result.data.length ? result.data[0].name : null;
+      renderStaffView();
+    } catch (err) {
+      $('staffProfileContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Could not load staff</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      refreshIcons();
+      toast(err.message, 'error');
+    }
+  }
+
+  function renderStaffView() {
+    const profile = $('staffProfileView');
+    const leaderboard = $('staffLeaderboardView');
+    if (!state.staff || !state.staff.data) return;
+    const profileMode = state.staffViewMode === 'profile';
+    profile.classList.toggle('hidden', !profileMode);
+    leaderboard.classList.toggle('hidden', profileMode);
+    document.querySelectorAll('[data-staff-view]').forEach((button) => button.classList.toggle('active', button.dataset.staffView === state.staffViewMode));
+    if (profileMode) renderStaffProfile();
+    else renderStaffLeaderboard();
+    refreshIcons();
+  }
+
+  function selectStaff(name) {
+    state.selectedStaffName = name;
+    state.staffViewMode = 'profile';
+    renderStaffView();
+  }
+
+  function renderStaffProfile() {
+    const host = $('staffProfileContent');
+    const data = state.staff && state.staff.data || [];
+    const person = data.find((p) => p.name === state.selectedStaffName) || data[0];
+    if (!person) {
+      host.innerHTML = '<div class="empty-state"><i data-lucide="users"></i><h3>No staff data</h3><p>No staff records were found in the Staff sheet.</p></div>';
+      return;
+    }
+    state.selectedStaffName = person.name;
+
+    // 1. Top circular avatar rail
+    const avatarButtons = data.map((p) => {
+      const image = p.photoUrl ? '<img src="' + escapeHtml(p.photoUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' : '';
+      return '<button type="button" class="stf-av-btn ' + (p.name === person.name ? 'active' : '') + '" data-staff-select="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + ' · #' + formatNumber(p.rank) + '"><span class="stf-av-in">' + image + '<span style="' + (p.photoUrl ? 'display:none' : '') + '">' + escapeHtml(initials(p.name)) + '</span></span></button>';
+    }).join('');
+
+    const photo = person.photoUrl
+      ? '<img src="' + escapeHtml(person.photoUrl) + '" alt="Foto ' + escapeHtml(person.name) + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">'
+      : '';
+
+    const overall = person.overallKpi || {};
+    const target = Number(overall.target || 0);
+    const estClosing = overall.estimatedClosing != null ? Number(overall.estimatedClosing) : null;
+    const estPct = overall.estimatedPercent != null ? Number(overall.estimatedPercent) : (target > 0 ? Number(person.sales || 0) / target : null);
+    const estPctTxt = estPct == null ? '—' : Math.round(estPct * 100) + '%';
+    const ovStatus = overall.status || person.performanceStatus || 'On Track';
+
+    const categoryRows = (person.categoryPerformance || []).slice().sort((a, b) => Number(b.value || 0) - Number(a.value || 0));
+    const kpis = (person.breakdownKpis || []).filter((x) => normalizeClientText(x.category) !== 'overall revenue');
+    const boltechKpi = kpis.find((x) => normalizeClientText(x.category) === 'boltech') || null;
+    const accKpi = kpis.find((x) => normalizeClientText(x.category) === 'accessories') || null;
+    const arBoltech = boltechKpi && boltechKpi.ar != null ? formatPercent(boltechKpi.ar) : '—';
+    const arAcc = accKpi && accKpi.ar != null ? formatPercent(accKpi.ar) : '—';
+    const boltechQty = boltechKpi && boltechKpi.quantity != null ? formatNumber(boltechKpi.quantity) + ' qty' : 'Insurance';
+    const accQty = accKpi && accKpi.quantity != null ? formatNumber(accKpi.quantity) + ' qty' : 'Ecosystem';
+
+    // 2. Center-Top Left: KPI Tracking (featured Overall + top 3 KPIs)
+    const trackIcons = ['smartphone', 'laptop', 'shield-check', 'headphones'];
+    const trackList = kpis.slice(0, 3).map((x, i) => {
+      const pctNum = x.estimatedPercent != null ? Math.round(Number(x.estimatedPercent) * 100) : (x.target > 0 ? Math.round(Number(x.mtd || 0) / Number(x.target) * 100) : 0);
+      const stL = String(x.status || '').toLowerCase();
+      const col = stL.includes('achieve') ? '#76e6aa' : (stL.includes('push') ? '#f5d76d' : '#ef786f');
+      const arNote = x.ar != null ? ' · AR ' + formatPercent(x.ar) : '';
+      return '<div class="stf-track-item"><span class="stf-track-ico"><i data-lucide="' + trackIcons[i % trackIcons.length] + '"></i></span>' +
+        '<div><strong>' + escapeHtml(x.category) + '</strong><small>' + compactMoney(x.mtd) + ' / ' + compactMoney(x.target) + escapeHtml(arNote) + '</small></div>' +
+        '<span class="stf-track-pct" style="color:' + col + '">' + pctNum + '%</span></div>';
+    }).join('') || '<div class="empty-inline">Belum ada rincian KPI.</div>';
+
+    // 3. Center-Top Right: 3 Concentric Category Rings SVG
+    const top3Cats = categoryRows.slice(0, 3);
+    const ringColors = ['#c6a6f0', '#57c8e9', '#76e6aa'];
+    const radii = [68, 53, 38];
+    const ringSvg = '<svg viewBox="0 0 164 164">' +
+      radii.map((r, i) => {
+        const c = 2 * Math.PI * r;
+        const share = top3Cats[i] ? Math.max(0.05, Math.min(1, Number(top3Cats[i].share || 0))) : 0;
+        const dash = (share * c).toFixed(1);
+        return '<circle cx="82" cy="82" r="' + r + '" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="9"/>' +
+          '<circle cx="82" cy="82" r="' + r + '" fill="none" stroke="' + ringColors[i] + '" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + c.toFixed(1) + '" transform="rotate(-90 82 82)"/>';
+      }).join('') +
+      '<text x="82" y="79" text-anchor="middle" fill="#f5f5f7" font-family="Manrope" font-size="22" font-weight="800">' + formatNumber(person.quantity) + '</text>' +
+      '<text x="82" y="96" text-anchor="middle" fill="#777780" font-size="11" font-weight="600">Unit</text></svg>';
+    const ringLegend = top3Cats.map((c, i) =>
+      '<div class="stf-rings-leg"><div><i style="background:' + ringColors[i] + '"></i>' + Math.round(Number(c.share || 0) * 100) + '%</div><span title="' + escapeHtml(c.label) + '">' + escapeHtml(c.label) + '</span></div>'
+    ).join('') || '<div class="empty-inline">Belum ada kontribusi kategori.</div>';
+
+    // 4. Center-Bottom: KPI Breakdown Timeline Ruler (Tasks overview style)
+    const tlRows = kpis.map((x) => {
+      const p = x.estimatedPercent != null ? Number(x.estimatedPercent) : (x.target > 0 ? Number(x.mtd || 0) / Number(x.target) : 0);
+      const pctInt = Math.round(p * 100);
+      const w = Math.max(22, Math.min(100, Math.round(Math.min(p, 1.25) / 1.25 * 100)));
+      const stL = String(x.status || '').toLowerCase();
+      const cls = stL.includes('achieve') ? 'ok' : (stL.includes('push') ? 'push' : 'crit');
+      const arSub = x.ar != null ? ' · AR ' + formatPercent(x.ar) : '';
+      return '<div class="stf-tl-row">' +
+        '<div class="stf-tl-lbl"><strong title="' + escapeHtml(x.category) + '">' + escapeHtml(x.category) + '</strong><small>' + escapeHtml((x.focus || 'KPI') + arSub) + '</small></div>' +
+        '<div class="stf-tl-track" title="MtD ' + money(x.mtd) + ' · Target ' + money(x.target) + ' · Est ' + money(x.estimatedClosing) + (x.ar != null ? ' · AR ' + formatPercent(x.ar) : '') + '">' +
+        '<div class="stf-tl-pill ' + cls + '" style="width:' + w + '%"><span>' + compactMoney(x.mtd) + '</span><strong>' + pctInt + '%</strong></div></div></div>';
+    }).join('') || '<div class="empty-inline">Breakdown KPI belum tersedia untuk staff ini.</div>';
+
+    // 5. Right-Top: Daily Sales Activity Matrix (7x4 rounded squares)
+    const trend = Array.isArray(person.dailyTrend) ? person.dailyTrend : [];
+    const last28 = trend.slice(-28);
+    const padCount = Math.max(0, 28 - last28.length);
+    const maxDay = Math.max(1, ...last28.map((d) => Number(d && typeof d === 'object' ? (d.value || 0) : (d || 0))));
+    let activeDays = 0;
+    const cells = [];
+    for (let i = 0; i < padCount; i++) cells.push('<div class="stf-act-cell" title="Tidak ada data"></div>');
+    last28.forEach((d, idx) => {
+      const val = Number(d && typeof d === 'object' ? (d.value || 0) : (d || 0));
+      const lbl = d && typeof d === 'object' && d.date ? formatDate(d.date, true) : ('Hari ' + (idx + 1));
+      if (val > 0) activeDays++;
+      const lv = val <= 0 ? '' : (val / maxDay >= 0.65 ? 'lv3' : (val / maxDay >= 0.3 ? 'lv2' : 'lv1'));
+      cells.push('<div class="stf-act-cell ' + lv + '" title="' + escapeHtml(lbl) + ' · ' + money(val) + '"></div>');
+    });
+    const avgPerActive = activeDays ? Number(person.sales || 0) / activeDays : 0;
+
+    // 6. Right-Bottom: Category Share List with circular mini progress rings
+    const catIcons = ['smartphone', 'tablet', 'laptop', 'watch', 'headphones', 'shield', 'package'];
+    const catListHtml = categoryRows.slice(0, 6).map((x, i) => {
+      const sh = Math.max(0, Math.min(1, Number(x.share || 0)));
+      const pTxt = Math.round(sh * 100) + '%';
+      const r = 16, c = 2 * Math.PI * r, dash = (sh * c).toFixed(1);
+      const col = PALETTE[i % PALETTE.length];
+      return '<div class="stf-cat-item">' +
+        '<span class="stf-cat-ico"><i data-lucide="' + catIcons[i % catIcons.length] + '"></i></span>' +
+        '<div class="stf-cat-info"><strong>' + escapeHtml(x.label) + '</strong><small>' + compactMoney(x.value) + '</small></div>' +
+        '<div class="stf-mini-ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="' + r + '" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="3.5"/><circle cx="21" cy="21" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + c.toFixed(1) + '"/></svg><span>' + pTxt + '</span></div></div>';
+    }).join('') || '<div class="empty-inline">Belum ada data kategori pada periode ini.</div>';
+
+    const vsTeamTxt = person.vsTeamAverage == null ? 'Rata-rata tim' : ((person.vsTeamAverage >= 0 ? '+' : '') + formatPercent(person.vsTeamAverage) + ' vs tim');
+
+    host.innerHTML =
+      '<div class="stf-topbar">' +
+        '<div class="stf-team-title"><h2>iBox Kendari · Staff Team</h2><p>' + formatNumber(data.length) + ' members · ' + escapeHtml(state.staff.period ? state.staff.period.label : '') + '</p></div>' +
+        '<div class="stf-rail-wrap"><button class="icon-btn subtle" type="button" data-avatar-scroll="left" aria-label="Scroll staff left"><i data-lucide="chevron-left"></i></button><div class="stf-rail" id="staffAvatarRail">' + avatarButtons + '</div><button class="icon-btn subtle" type="button" data-avatar-scroll="right" aria-label="Scroll staff right"><i data-lucide="chevron-right"></i></button></div>' +
+        '<button class="btn btn-secondary" type="button" id="staffPhotoUploadBtn"><i data-lucide="camera"></i> ' + (person.photoUrl ? 'Ganti Foto' : 'Upload Foto') + '</button>' +
+      '</div>' +
+
+      '<div class="stf-bento">' +
+        '<!-- LEFT COLUMN -->' +
+        '<div class="stf-col-left">' +
+          '<div class="stf-portrait-card">' + photo + '<div class="stf-portrait-fallback" style="' + (person.photoUrl ? 'display:none' : '') + '">' + escapeHtml(initials(person.name)) + '</div>' +
+            '<div class="stf-portrait-overlay">' +
+              '<div class="stf-portrait-meta"><strong>' + escapeHtml(person.name) + '</strong><span>' + escapeHtml(person.role || 'ERO') + ' · ' + escapeHtml(person.status || 'Active') + '</span></div>' +
+              '<div class="stf-portrait-actions">' +
+                '<button type="button" class="stf-circle-btn" data-staff-detail="' + escapeHtml(person.name) + '" title="Lihat detail tren & KPI"><i data-lucide="bar-chart-3"></i></button>' +
+                '<button type="button" class="stf-circle-btn primary" data-staff-upload="1" title="Ubah foto staff langsung"><i data-lucide="camera"></i></button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stf-stat-pair">' +
+            '<div class="panel stf-tile"><strong>#' + formatNumber(person.rank) + '</strong><span>Rank dari ' + formatNumber(data.length) + ' Staff</span></div>' +
+            '<div class="panel stf-tile"><strong>' + formatNumber(person.transactionCount) + '</strong><span>Total Struk POS</span></div>' +
+          '</div>' +
+          '<div class="stf-stat-pair">' +
+            '<div class="panel stf-tile stf-ar-tile"><strong style="color:var(--cyan)">' + escapeHtml(arBoltech) + '</strong><span>AR Boltech · ' + escapeHtml(boltechQty) + '</span></div>' +
+            '<div class="panel stf-tile stf-ar-tile"><strong style="color:var(--mint)">' + escapeHtml(arAcc) + '</strong><span>AR Accessories · ' + escapeHtml(accQty) + '</span></div>' +
+          '</div>' +
+          '<div class="panel stf-tile wide"><strong>' + compactMoney(person.sales) + '</strong><span>Omzet MTD · Avg ' + compactMoney(person.averageTransactionValue) + '/struk</span></div>' +
+          '<div class="panel stf-promo-card" data-staff-detail="' + escapeHtml(person.name) + '">' +
+            '<div class="stf-promo-top"><span class="stf-promo-ico"><i data-lucide="sparkles"></i></span><span class="stf-promo-pill">' + escapeHtml(vsTeamTxt) + ' <i data-lucide="arrow-right"></i></span></div>' +
+            '<h3>' + (estClosing == null ? estPctTxt : compactMoney(estClosing)) + '</h3>' +
+            '<p>Est. Closing (' + escapeHtml(estPctTxt) + ') · Target ' + (target ? compactMoney(target) : '—') + ' · ' + escapeHtml(ovStatus) + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- CENTER COLUMN -->' +
+        '<div class="stf-col-mid">' +
+          '<div class="stf-mid-top">' +
+            '<article class="panel bento-card">' +
+              '<div class="panel-head"><div><div class="panel-kicker">KPI TRACKING</div><h2>Progres Target</h2></div><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
+              '<div class="stf-track-hero"><div><small>OVERALL REVENUE</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
+              '<div class="stf-track-list">' + trackList + '</div>' +
+            '</article>' +
+            '<article class="panel bento-card">' +
+              '<div class="panel-head"><div><div class="panel-kicker">SALES MIX</div><h2>Komposisi Unit</h2></div>' + staffStatusPill(person.performanceStatus) + '</div>' +
+              '<div class="stf-rings-wrap">' + ringSvg + '</div>' +
+              '<div class="stf-rings-legend">' + ringLegend + '</div>' +
+            '</article>' +
+          '</div>' +
+
+          '<article class="panel bento-card">' +
+            '<div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL BREAKDOWN</div><h2>KPI Overview &amp; Target</h2></div><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail Lengkap <i data-lucide="arrow-up-right"></i></button></div>' +
+            '<div class="stf-ruler-head"><span>Kategori</span><span>25%</span><span>50%</span><span>75%</span><span class="hi">100%</span><span>125%+</span></div>' +
+            '<div class="stf-timeline-rows">' + tlRows + '</div>' +
+          '</article>' +
+        '</div>' +
+
+        '<!-- RIGHT COLUMN -->' +
+        '<div class="stf-col-right">' +
+          '<article class="panel bento-card">' +
+            '<div class="panel-head"><div><div class="panel-kicker">DAILY INTENSITY</div><h2>Sales Activity</h2></div><span class="bento-sub-badge">' + formatNumber(activeDays) + ' hari aktif</span></div>' +
+            '<div class="stf-act-legend"><span><i style="background:rgba(255,255,255,.1)"></i>0</span><span><i style="background:rgba(198,166,240,.35)"></i>Rendah</span><span><i style="background:#a98bf9"></i>Sedang</span><span><i style="background:#57c8e9"></i>Tinggi</span></div>' +
+            '<div class="stf-act-grid">' + cells.join('') + '</div>' +
+            '<div class="stf-act-days"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>' +
+            '<p class="panel-subtitle" style="margin-top:10px">Rata-rata hari aktif: <strong>' + compactMoney(avgPerActive) + '</strong></p>' +
+          '</article>' +
+
+          '<article class="panel bento-card">' +
+            '<div class="panel-head"><div><div class="panel-kicker">CATEGORY SHARE</div><h2>Kategori Penjualan</h2></div><span class="bento-sub-badge">' + formatNumber(categoryRows.length) + '</span></div>' +
+            '<div class="stf-cat-list">' + catListHtml + '</div>' +
+          '</article>' +
+        '</div>' +
+      '</div>';
+
+    refreshIcons();
+    animateIn('#staffProfileContent .stf-bento > div > *');
+  }
+
+  function staffStatusPill(status) {
+    const key = normalizeClientText(status);
+    let cls = 'neutral';
+    if (key.indexOf('tercapai') !== -1) cls = 'positive';
+    else if (key.indexOf('on track') !== -1) cls = 'ontrack';
+    else if (key.indexOf('atas rata-rata') !== -1) cls = 'above';
+    else if (key.indexOf('dekat rata-rata') !== -1) cls = 'near';
+    else if (key.indexOf('perlu dorongan') !== -1) cls = 'push';
+    else if (key.indexOf('kritis') !== -1 || key.indexOf('di bawah rata-rata') !== -1) cls = 'critical';
+    return '<span class="staff-achievement-pill ' + cls + '">' + escapeHtml(status || 'Belum ada target') + '</span>';
+  }
+
+  function normalizeClientText(value) {
+    return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function renderStaffLeaderboard() {
+    const host = $('staffLeaderboardBody');
+    const data = (state.staff && state.staff.data || []).slice();
+    data.sort((a, b) => state.staffRankingBasis === 'unit'
+      ? (Number(b.quantity || 0) - Number(a.quantity || 0) || Number(b.sales || 0) - Number(a.sales || 0))
+      : (Number(b.transactionCount || 0) - Number(a.transactionCount || 0) || Number(b.sales || 0) - Number(a.sales || 0)));
+    document.querySelectorAll('[data-staff-basis]').forEach((button) => button.classList.toggle('active', button.dataset.staffBasis === state.staffRankingBasis));
+    host.innerHTML = data.map((p, i) => {
+      const kpi = p.targetKpi || p.overallKpi || {};
+      const target = Number(kpi.target || 0);
+      const achievement = target > 0 ? Number(p.sales || 0) / target : p.achievementRate;
+      const estimate = kpi.estimatedClosing;
+      const photo = p.photoUrl
+        ? '<span class="staff-table-avatar-wrap"><img class="staff-table-avatar" src="' + escapeHtml(p.photoUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="staff-table-avatar-fallback" style="display:none">' + escapeHtml(initials(p.name)) + '</span></span>'
+        : '<span class="staff-table-avatar-fallback">' + escapeHtml(initials(p.name)) + '</span>';
+      const vsAverage = p.vsTeamAverage == null ? '—' : (p.vsTeamAverage >= 0 ? '+' : '') + formatPercent(p.vsTeamAverage);
+      return '<tr class="staff-leaderboard-row" data-staff-select="' + escapeHtml(p.name) + '"><td><span class="staff-table-rank ' + (i === 0 ? 'top-rank' : '') + '">' + (i + 1) + '</span></td><td><button class="staff-table-person" type="button" data-staff-select="' + escapeHtml(p.name) + '">' + photo + '<span><strong>' + escapeHtml(p.name) + '</strong><small>' + escapeHtml(p.role || 'ERO') + ' · ' + formatNumber(p.transactionCount) + ' struk · ' + formatNumber(p.quantity) + ' unit</small></span></button></td><td><strong>' + money(p.sales) + '</strong></td><td>' + money(p.teamAverage) + '</td><td>' + escapeHtml(vsAverage) + '</td><td>' + money(target || null) + '</td><td>' + (achievement == null ? '—' : formatPercent(achievement)) + '</td><td>' + money(estimate) + '</td><td>' + money(p.averageTransactionValue) + '</td><td>' + formatNumber(p.transactionCount) + '</td><td>' + formatNumber(p.quantity) + '</td><td>' + sparklineSvg(p.dailyTrend, 'table-sparkline') + '</td><td>' + staffStatusPill(p.performanceStatus) + '</td></tr>';
+    }).join('') || '<tr><td colspan="13" class="table-empty">No staff records available.</td></tr>';
+    $('staffLeaderboardFoot').textContent = 'Basis ranking: ' + (state.staffRankingBasis === 'unit' ? 'Quantity / Unit' : 'Unique POS / Struk') + ' · ' + formatNumber(data.length) + ' staff · ' + (state.staff.period ? state.staff.period.label : '') + (state.staff.selectedCategory ? ' · Kategori: ' + state.staff.selectedCategory : '');
+  }
+
+  async function uploadSelectedStaffPhoto(file) {
+    const person = (state.staff && state.staff.data || []).find((p) => p.name === state.selectedStaffName);
+    if (!person || !file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (allowed.indexOf(file.type) === -1) { toast('Format foto harus JPG, PNG, atau WEBP.', 'error'); return; }
+    if (file.size > 5 * 1024 * 1024) { toast('Ukuran foto maksimal 5 MB.', 'error'); return; }
+    const button = $('staffPhotoUploadBtn');
+    if (button) { button.disabled = true; button.innerHTML = '<i data-lucide="loader-circle"></i> Mengunggah…'; refreshIcons(); }
+    try {
+      const rawUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Foto tidak dapat dibaca.'));
+        reader.readAsDataURL(file);
+      });
+      const dataUrl = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 720, scale = Math.min(1, max / Math.max(img.width, img.height));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(img.width * scale));
+          cv.height = Math.max(1, Math.round(img.height * scale));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL('image/jpeg', 0.84));
+        };
+        img.onerror = () => resolve(rawUrl);
+        img.src = rawUrl;
+      });
+      const result = await serverCall('uploadStaffPhoto', { nik: person.nik, name: person.name, dataUrl: dataUrl, fileName: file.name, mimeType: 'image/jpeg' });
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Upload foto gagal.');
+      person.photoUrl = result.photoUrl || dataUrl;
+      person.photoAvailable = true;
+      renderStaffView();
+      toast(result.message || 'Foto staff berhasil diperbarui.', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+      if (button) { button.disabled = false; button.innerHTML = '<i data-lucide="camera"></i> Upload Foto'; refreshIcons(); }
+    } finally {
+      $('staffPhotoInput').value = '';
+    }
+  }
+
+  async function openStaffDetail(name) {
+    $('modalTitle').textContent = name;
+    $('modalBody').innerHTML = '<div class="loading-panel">Loading staff details…</div>';
+    $('modalBackdrop').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    try {
+      const detail = await serverCall('getStaffDetail', name, filtersForApi());
+      if (!detail || !detail.ok) throw new Error(detail && detail.error ? detail.error : 'Could not load staff detail.');
+      const s = detail.staff.summary;
+      $('modalBody').innerHTML = '<div class="modal-kpis">' +
+        '<div class="modal-kpi"><span>Sales · ' + escapeHtml(detail.metric) + '</span><strong>' + money(s.totalSales) + '</strong></div>' +
+        '<div class="modal-kpi"><span>Transactions</span><strong>' + formatNumber(s.transactionCount) + '</strong></div>' +
+        '<div class="modal-kpi"><span>Average transaction</span><strong>' + money(s.averageTransactionValue) + '</strong></div>' +
+        '</div><div class="staff-note"><i data-lucide="calendar-days"></i><span>' + escapeHtml(detail.period.label) + ' · Data sourced from Data Sales.</span></div>' +
+        '<h3 class="modal-section-title">Individual sales trend</h3><div class="modal-chart"><canvas id="staffDetailChart"></canvas></div>' +
+        '<h3 class="modal-section-title">Breakdown KPI</h3>' +
+        (detail.staff.breakdown.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Target</th><th>MtD</th><th>Qty</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' + detail.staff.breakdown.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty-inline">No individual KPI breakdown is available for this staff member in the Breakdown tab.</div>');
+      drawLineChart('staffDetailChart', 'staffDetail', detail.staff.daily, 'date');
+      refreshIcons();
+    } catch (err) {
+      $('modalBody').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Unable to load detail</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      refreshIcons();
+    }
+  }
+
+  function closeModal() {
+    $('modalBackdrop').classList.add('hidden');
+    document.body.style.overflow = '';
+    destroyChart('staffDetail');
+  }
+
+  async function loadBreakdown() {
+    $('breakdownContent').innerHTML = '<div class="loading-panel">Loading Breakdown source…</div>';
+    try {
+      const result = await serverCall('getBreakdownData');
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load Breakdown.');
+      state.breakdown = result;
+      $('breakdownSheetTitle').textContent = result.title || 'Individual KPI';
+      $('breakdownSubtitle').textContent = result.subtitle || 'KPI per staff berdasarkan sheet Breakdown.';
+      $('breakdownStaffCount').textContent = formatNumber(result.staffCount);
+      const select = $('breakdownStaffSelect');
+      select.innerHTML = '<option value="">Choose staff</option>' + result.staff.map((p) => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+      if (result.staff.length) {
+        select.value = result.staff[0].name;
+        renderBreakdownStaff(result.staff[0]);
+      } else {
+        $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="list-filter"></i><h3>No breakdown records</h3><p>The Breakdown sheet does not contain staff KPI blocks.</p></div>';
+      }
+      refreshIcons();
+    } catch (err) {
+      $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Could not load Breakdown</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      refreshIcons(); toast(err.message, 'error');
+    }
+  }
+
+  function renderBreakdownStaff(person) {
+    const overall = person.kpis.find((x) => String(x.category).toLowerCase() === 'overall revenue');
+    const totalTarget = overall ? overall.target : null;
+    const totalMtd = overall ? overall.mtd : null;
+    const closing = overall ? overall.estimatedClosing : null;
+    const achievement = overall ? overall.estimatedPercent : null;
+    const summary = '<div class="breakdown-summary">' +
+      '<div class="breakdown-mini"><span>Overall target</span><strong>' + money(totalTarget) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Overall MtD</span><strong>' + money(totalMtd) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Estimated closing</span><strong>' + money(closing) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Estimated achievement</span><strong>' + formatPercent(achievement) + '</strong></div>' +
+      '</div>';
+    const table = '<article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL KPI DETAIL</div><h2>' + escapeHtml(person.name) + '</h2></div><span class="status-pill neutral">' + person.kpis.length + ' KPI rows</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Category / KPI</th><th>Focus</th><th>Target</th><th>MtD</th><th>Qty</th><th>AR</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' +
+      person.kpis.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + escapeHtml(k.focus || '—') + '</td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + formatPercent(k.ar) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') +
+      '</tbody></table></div></article>';
+    $('breakdownContent').innerHTML = summary + table;
+    refreshIcons();
+    animateIn('#breakdownContent .breakdown-mini');
+  }
+
+  function formatPercent(value) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+    const n = Number(value) * 100;
+    return n.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+  }
+
+  function statusPill(status) {
+    const s = String(status || '').trim();
+    if (!s) return '<span class="status-pill neutral">—</span>';
+    const key = s.toLowerCase();
+    let cls = 'neutral';
+    if (key.indexOf('achieve') !== -1) cls = '';
+    else if (key.indexOf('kritis') !== -1 || key.indexOf('critical') !== -1) cls = 'critical';
+    else if (key.indexOf('push') !== -1) cls = 'push';
+    return '<span class="status-pill ' + cls + '">' + escapeHtml(s) + '</span>';
+  }
+
+  async function loadPayment(page) {
+    state.paymentPage = page || 1;
+    const search = $('paymentSearch') ? $('paymentSearch').value : state.paymentSearch;
+    const method = $('paymentMethodFilter') ? $('paymentMethodFilter').value : state.paymentMethod;
+    const type2 = $('paymentTypeFilter') ? $('paymentTypeFilter').value : state.paymentType;
+    state.paymentSearch = search; state.paymentMethod = method; state.paymentType = type2;
+    $('paymentTableBody').innerHTML = '<tr><td colspan="6" class="table-empty">Loading payment transactions…</td></tr>';
+    try {
+      const result = await serverCall('getPaymentData', filtersForApi({ page: state.paymentPage, pageSize: 15, search: search, paymentMethod: method, paymentType: type2 }));
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load payment data.');
+      state.payment = result;
+      renderPayment(result);
+    } catch (err) {
+      $('paymentTableBody').innerHTML = '<tr><td colspan="6" class="table-empty">' + escapeHtml(err.message) + '</td></tr>';
+      toast(err.message, 'error');
+    }
+  }
+
+  function renderPayment(data) {
+    const s = data.summary || { totalAmount: 0, transactionCount: 0, rows: 0, byMethod: [] };
+    $('paymentKpis').innerHTML = [
+      kpiCard('Total payment amount', money(s.totalAmount), 'Amount main Issuer · selected period', 'wallet', '#c6a6f0', true),
+      kpiCard('Unique transactions', formatNumber(s.transactionCount), 'Unique POS / order numbers', 'receipt-text', '#d8c5f4'),
+      kpiCard('Payment rows', formatNumber(s.rows), 'Rows in Data Payment', 'list-checks', '#c38fdb'),
+      kpiCard('Payment types', formatNumber(data.type2Options.length), 'Distinct TYPE 2 values', 'credit-card', '#b88ee8')
+    ].join('');
+    drawDonut('paymentPageDonut', 'paymentPageDonut', s.byMethod || []);
+    renderLegend('paymentPageLegend', s.byMethod || [], 'share');
+    drawLineChart('paymentTrendChart', 'paymentTrend', data.trend || [], 'date', '#c6a6f0');
+    drawPercentLineChart('paymentFinancingShareChart', 'paymentFinancingShare', data.financingShareTrend || []);
+    const methodSelect = $('paymentMethodFilter');
+    if (methodSelect) {
+      const current = state.paymentMethod;
+      methodSelect.innerHTML = '<option value="">All methods</option>' + (data.methods || []).map((x) => '<option value="' + escapeHtml(x) + '">' + escapeHtml(x) + '</option>').join('');
+      methodSelect.value = current;
+    }
+    const typeSelect = $('paymentTypeFilter');
+    if (typeSelect) {
+      const current = state.paymentType;
+      typeSelect.innerHTML = '<option value="">All Type 2</option>' + (data.type2Options || []).map((x) => '<option value="' + escapeHtml(x) + '">' + escapeHtml(x) + '</option>').join('');
+      typeSelect.value = current;
+    }
+    $('paymentTableBody').innerHTML = (data.data || []).map((r) => '<tr><td>' + formatDate(r.date, true) + '</td><td><strong>' + escapeHtml(r.transactionId) + '</strong></td><td>' + escapeHtml(r.paymentMethod) + '</td><td>' + escapeHtml(r.paymentType || '—') + '</td><td>' + escapeHtml(r.bank || '—') + '</td><td><strong>' + money(r.amount) + '</strong></td></tr>').join('') || '<tr><td colspan="6" class="table-empty">No payment rows found for this filter.</td></tr>';
+    $('paymentTableMeta').textContent = data.period ? data.period.label : '—';
+    const p = data.pagination;
+    $('paymentPaginationLabel').textContent = 'Page ' + p.page + ' of ' + p.totalPages + ' · ' + formatNumber(p.totalRecords) + ' rows';
+    $('paymentPrev').disabled = p.page <= 1; $('paymentNext').disabled = p.page >= p.totalPages;
+    $('paymentPrev').style.opacity = $('paymentPrev').disabled ? '.35' : '1';
+    $('paymentNext').style.opacity = $('paymentNext').disabled ? '.35' : '1';
+    renderFinancing(data.financing || {});
+    refreshIcons();
+  }
+
+  function renderFinancing(data) {
+    const items = data.items || [];
+    $('financingKpis').innerHTML = [
+      kpiCard('Financing MTD', compactMoney(data.totalMtd), 'Total revenue seluruh provider', 'wallet', '#c6a6f0', true),
+      kpiCard('Last Month', compactMoney(data.totalLastMonth), 'Revenue bulan sebelumnya', 'calendar-days', '#a98bf9'),
+      kpiCard('Estimated Closing', compactMoney(data.totalEstimate), 'Proyeksi akhir bulan', 'trending-up', '#76e6aa'),
+      kpiCard('Providers', formatNumber(items.length), 'Provider aktif pada periode ini', 'building-2', '#d8c5f4')
+    ].join('');
+    const active = items.filter((x) => Number(x.mtd || 0) > 0);
+    drawDonut('financingDonut', 'financingDonut', active.map((x) => ({ label: x.label, value: Number(x.mtd || 0) })));
+    $('financingDonutTotal').textContent = compactMoney(data.totalMtd || 0);
+    const legend = $('financingDonutLegend');
+    if (legend) {
+      legend.innerHTML = active.map((x, i) => {
+        const share = Number(x.share || 0);
+        return '<div class="financing-share-row"><i style="background:' + PALETTE[i % PALETTE.length] + '"></i><div class="financing-share-copy"><strong>' + escapeHtml(x.label) + '</strong><span>Revenue ' + compactMoney(x.mtd) + '</span></div><div class="financing-share-value"><strong>' + formatPercent(share) + '</strong><span>Share</span></div></div>';
+      }).join('') || '<div class="empty-state financing-empty"><i data-lucide="wallet-cards"></i><h3>No financing activity</h3><p>Belum ada transaksi PAYMENT = FINANCING pada periode yang dipilih.</p></div>';
+    }
+    $('financingInsights').innerHTML = (data.insights || []).map(x => '<div class="financing-insight"><i data-lucide="lightbulb"></i><span>' + escapeHtml(x) + '</span></div>').join('');
+    $('financingGapNote').textContent = data.gapNote || '';
+    $('financingPeriodLabel').textContent = items.length ? 'Financing · selected month' : 'No financing activity';
+    refreshIcons();
+  }
+
+  async function loadStock(page) {
+    state.stockPage = page || 1;
+    state.stockPlant = $('stockPlantFilter') ? $('stockPlantFilter').value || state.stockPlant || (state.config && state.config.storePlant) : state.stockPlant;
+    state.stockSearch = $('stockSearch') ? $('stockSearch').value : state.stockSearch;
+    $('stockTableBody').innerHTML = '<tr><td colspan="12" class="table-empty">Loading stock…</td></tr>';
+    try {
+      const result = await serverCall('getStockData', { plant: state.stockPlant, search: state.stockSearch, page: state.stockPage, pageSize: 30 });
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load stock.');
+      state.stock = result;
+      const select = $('stockPlantFilter');
+      if (select) {
+        const selected = state.stockPlant || result.plant;
+        select.innerHTML = (result.plantOptions || []).map(x => '<option value="' + escapeHtml(x) + '">' + escapeHtml(x) + '</option>').join('');
+        select.value = selected;
+      }
+      $('stockKpis').innerHTML = [
+        kpiCard('Apple product rows', formatNumber(result.summary.items), 'Filtered iPhone, iPad, MacBook & Apple Watch rows', 'boxes', '#c6a6f0', true),
+        kpiCard('Actual inventory', formatNumber(result.summary.actual), 'Total unit in selected plant', 'warehouse', '#d8c5f4'),
+        kpiCard('Low DOS alerts', formatNumber(result.summary.lowDos), 'Products with cover ≤ 7 days', 'alert-triangle', '#ef8e9b'),
+        kpiCard('Slow moving', formatNumber(result.summary.slowMoving), 'Tidak terjual 30 hari atau DOS ≥ 60 hari', 'clock-3', '#c38fdb'),
+        kpiCard('Top seller alerts', formatNumber(result.summary.topSellerAlerts), '10 produk dengan sales tertinggi, DOS ≤ 7 hari', 'flame', '#b88ee8'),
+        kpiCard('Aging ≥ 90 hari', formatNumber(result.summary.aging90), result.agingDataAvailable ? 'Dari tanggal pergerakan stok' : 'Tambahkan sheet Stock History', 'calendar-clock', '#ef8e9b')
+      ].join('');
+      const unmatchedSkuCount = Math.max(0, Number(result.summary.items || 0) - Number(result.summary.salesMatched || 0));
+      $('stockMatchedCount').textContent = formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + ' SKU match';
+      $('stockUnmatchedCount').textContent = formatNumber(unmatchedSkuCount);
+      $('stockQualityNote').textContent = unmatchedSkuCount ? 'SKU tanpa pasangan penjualan tidak digunakan untuk menghitung DOS.' : 'Seluruh SKU pada filter saat ini memiliki pasangan penjualan.';
+      $('stockUnmatchedBadge').classList.remove('neutral');
+      $('stockUnmatchedBadge').classList.toggle('warning', unmatchedSkuCount > 0);
+      $('stockUnmatchedBadge').classList.toggle('positive', unmatchedSkuCount === 0);
+      const pageRows = result.data || [];
+      const lowDosRows = pageRows.filter(x => x.dos != null && Number(x.dos) <= 7).sort((a,b) => Number(a.dos) - Number(b.dos)).slice(0,8);
+      const slowRows = pageRows.filter(x => x.slowMoving === true).sort((a,b) => Number(b.dos || 0) - Number(a.dos || 0)).slice(0,8);
+      $('lowDosTableBody').innerHTML = lowDosRows.map(x => '<tr><td><strong>' + escapeHtml(x.description) + '</strong><small class="staff-cell-sub">' + escapeHtml(x.material || '') + '</small></td><td>' + formatNumber(x.actual) + '</td><td><span class="stock-mini-dos critical">' + Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari</span></td></tr>').join('') || '<tr><td colspan="3" class="table-empty stock-mini-empty">Tidak ada SKU Low DOS pada halaman ini.</td></tr>';
+      $('slowMovingTableBody').innerHTML = slowRows.map(x => '<tr><td><strong>' + escapeHtml(x.description) + '</strong><small class="staff-cell-sub">' + escapeHtml(x.material || '') + '</small></td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td></tr>').join('') || '<tr><td colspan="3" class="table-empty stock-mini-empty">Tidak ada slow-moving SKU pada halaman ini.</td></tr>';
+      const max = Math.max(1, ...(result.byCategory || []).map(x=>x.actual));
+      $('stockBrandBars').innerHTML = (result.byCategory || []).map(x => '<div class="hbar-row"><span class="hbar-name">' + escapeHtml(x.label) + '</span><div class="hbar-track"><div class="hbar-fill" style="width:' + Math.max(1,x.actual/max*100) + '%"></div></div><span class="hbar-value">' + formatNumber(x.actual) + '</span></div>').join('') || '<div class="empty-inline">No Apple device inventory.</div>';
+      $('stockSummaryLabel').textContent = result.plant + ' · Sales window ' + formatDate(result.salesWindow.start) + ' – ' + formatDate(result.salesWindow.end) + ' · ' + formatNumber(result.source.rowsRead) + ' stock rows';
+      $('stockSummaryNote').innerHTML = '<div class="stock-summary-cell"><span>Store / Plant</span><strong>' + escapeHtml(result.plant) + '</strong></div><div class="stock-summary-cell"><span>Material rows</span><strong>' + formatNumber(result.summary.items) + '</strong></div><div class="stock-summary-cell"><span>Reserved</span><strong>' + formatNumber(result.summary.reserved) + '</strong></div><div class="stock-summary-cell"><span>Actual Inventory</span><strong>' + formatNumber(result.summary.actual) + '</strong></div><div class="stock-summary-cell"><span>Products ≤ 7 DOS</span><strong>' + formatNumber(result.summary.lowDos) + '</strong></div><div class="stock-summary-cell"><span>Sales matched</span><strong>' + formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + '</strong></div>';
+      $('stockAlertNote').innerHTML = '<strong>' + formatNumber(result.summary.topSellerAlerts) + ' alert top seller</strong> · ' + formatNumber(result.summary.slowMoving) + ' slow-moving · ' + formatNumber(result.summary.aging90) + ' aging ≥ 90 hari.' + (result.agingDataAvailable ? '' : ' Aging memerlukan sheet Stock History.') + (result.agingNote ? ' ' + escapeHtml(result.agingNote) : '');
+      $('stockTopSellers').innerHTML = '<div class="stock-top-sellers-title">Top 10 produk berdasarkan unit terjual (30 hari)</div>' + (result.topSellers || []).map((x, i) => '<div class="stock-top-seller-row"><span>' + (i + 1) + '</span><strong>' + escapeHtml(x.description) + '</strong><small>' + formatNumber(x.sales30d) + ' unit · stok ' + formatNumber(x.actual) + ' · DOS ' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</small></div>').join('') || '<div class="empty-inline">Sales belum cukup untuk menentukan top seller.</div>';
+      $('stockTableBody').innerHTML = (result.data || []).map(x => '<tr><td><span class="stock-category-pill">' + escapeHtml(x.category || '—') + '</span></td><td><strong>' + escapeHtml(x.material) + '</strong></td><td>' + escapeHtml(x.description) + '</td><td>' + escapeHtml(x.brandName || x.brand || '—') + '</td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.avgDailySales == null ? '—' : Number(x.avgDailySales).toLocaleString('id-ID',{maximumFractionDigits:1})) + '</td><td>' + formatNumber(x.unrestricted) + '</td><td>' + formatNumber(x.reserved) + '</td><td><strong>' + formatNumber(x.actual) + '</strong></td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td><td>' + escapeHtml(x.salesMatchAvailable ? (x.alert || '—') : 'Sales belum match') + (x.agingDays == null ? '' : '<small class="staff-cell-sub">Aging ' + formatNumber(x.agingDays) + ' hari</small>') + '</td><td>' + escapeHtml(x.unit || '—') + '</td></tr>').join('') || '<tr><td colspan="12" class="table-empty">No Apple device rows match this filter.</td></tr>';
+      const pg = result.pagination;
+      $('stockPaginationLabel').textContent = 'Page ' + pg.page + ' of ' + pg.totalPages + ' · ' + formatNumber(pg.totalRecords) + ' Apple product rows';
+      $('stockPrev').disabled = pg.page <= 1; $('stockNext').disabled = pg.page >= pg.totalPages;
+      refreshIcons();
+    } catch (err) {
+      $('stockTableBody').innerHTML = '<tr><td colspan="12" class="table-empty">' + escapeHtml(err.message) + '</td></tr>';
+      $('lowDosTableBody').innerHTML = '<tr><td colspan="3" class="table-empty stock-mini-empty">Data Low DOS tidak tersedia.</td></tr>';
+      $('slowMovingTableBody').innerHTML = '<tr><td colspan="3" class="table-empty stock-mini-empty">Data slow-moving tidak tersedia.</td></tr>';
+      $('stockQualityNote').textContent = 'Pencocokan SKU tidak dapat dimuat.';
+      toast(err.message, 'error');
+    }
+  }
+
+  async function loadTarget() {
+    $('targetStaffTableBody').innerHTML = '<tr><td colspan="12" class="table-empty">Loading target allocation…</td></tr>';
+    try {
+      const result = await serverCall('getTargetData');
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load target.');
+      state.target = result.target;
+      const t = result.target;
+      $('targetKpis').innerHTML = [
+        kpiCard('Store target', money(t.storeTarget), 'Target Store · TOTAL CATEGORY', 'target', '#c6a6f0', true),
+        kpiCard('Target categories', formatNumber((t.categories || []).length), 'KPI categories in source', 'layers', '#d8c5f4'),
+        kpiCard('Staff records', formatNumber((t.staff || []).length), 'Individual target allocations', 'users', '#c38fdb'),
+        kpiCard('Staff target total', money(t.staffOverallTotal), 'Grand Total · Overall', 'users-round', '#b88ee8')
+      ].join('');
+      $('targetSourceNote').textContent = t.periodNote || 'Source target sheet.';
+      const max = Math.max(1, ...(t.categories || []).map(x=>x.target));
+      $('targetCategoryBars').innerHTML = (t.categories || []).map(x => '<div class="hbar-row"><span class="hbar-name">' + escapeHtml(x.category) + '</span><div class="hbar-track"><div class="hbar-fill" style="width:' + Math.max(1,x.target/max*100) + '%"></div></div><span class="hbar-value">' + compactMoney(x.target) + '</span></div>').join('') || '<div class="empty-inline">No target categories.</div>';
+      $('targetSummaryDetail').innerHTML = '<div class="target-detail-row"><span>Target Store</span><strong>' + money(t.storeTarget) + '</strong></div><div class="target-detail-row"><span>Staff Overall Grand Total</span><strong>' + money(t.staffOverallTotal) + '</strong></div><div class="target-detail-row"><span>Period field</span><strong>' + (t.hasPeriod ? 'Available' : 'Not available') + '</strong></div><div class="target-detail-row"><span>Target source</span><strong>Google Sheets · Target</strong></div>';
+      const cols = ['Boltech','Medpoin','Telkomsel','Indosat','XL','Macbook','iPad','iPhone','Watch','Accessories'];
+      $('targetStaffTableBody').innerHTML = (t.staff || []).map(p => '<tr><td><strong>' + escapeHtml(p.name) + '</strong></td><td>' + money(p.overall) + '</td>' + cols.map(c => '<td>' + money(p.categories[c] != null ? p.categories[c] : p.categories[Object.keys(p.categories).find(k=>k.toLowerCase()===c.toLowerCase())]) + '</td>').join('') + '</tr>').join('') || '<tr><td colspan="12" class="table-empty">No staff target data.</td></tr>';
+      refreshIcons();
+    } catch (err) {
+      $('targetStaffTableBody').innerHTML = '<tr><td colspan="12" class="table-empty">' + escapeHtml(err.message) + '</td></tr>';
+      toast(err.message, 'error');
+    }
+  }
+
+  async function loadAbout() {
+    try {
+      const result = await serverCall('getAboutData');
+      if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load profile.');
+      state.about = result.profile;
+      renderAbout();
+    } catch (err) { toast(err.message, 'error'); }
+  }
+
+  function renderAbout() {
+    if (!state.about) return;
+    const p = state.about;
+    $('aboutName').textContent = p.name || 'Fadlan';
+    $('aboutRole').textContent = p.role || 'Store Leader';
+    $('aboutQuote').textContent = '“' + (p.quote || 'Berani berbeda, konsisten berkarya') + '”';
+    const toggle = $('aboutPhotoToggle');
+    if (toggle) toggle.checked = state.aboutPhotoVisible;
+    $('aboutPhotoToggleLabel').textContent = state.aboutPhotoVisible ? 'Show' : 'Hide';
+    $('aboutPhotoWrap').classList.toggle('hidden', !state.aboutPhotoVisible);
+    const image = $('aboutProfilePhoto'), placeholder = $('aboutPhotoPlaceholder');
+    if (p.photoUrl) {
+      image.src = p.photoUrl; image.classList.remove('hidden'); placeholder.classList.add('hidden');
+      image.onerror = function() { image.classList.add('hidden'); placeholder.classList.remove('hidden'); };
+    } else {
+      image.removeAttribute('src'); image.classList.add('hidden'); placeholder.classList.remove('hidden');
+      const placeholderText = placeholder.querySelector('span');
+      if (placeholderText) placeholderText.textContent = p.photoNote || 'Profile photo belum ditambahkan';
+    }
+    $('serviceTimeline').innerHTML = (p.history || []).map((h,i) => '<div class="service-item"><strong>' + escapeHtml(h.period) + '</strong><span>' + escapeHtml(h.role) + '</span></div>').join('');
+    refreshIcons();
+  }
+
+  function exportVisiblePaymentCsv() {
+    if (!state.payment || !state.payment.data || !state.payment.data.length) { toast('Tidak ada baris pembayaran untuk diekspor.', 'error'); return; }
+    const headers = ['Date', 'Order / POS', 'Payment', 'Type', 'Bank / Issuer', 'Amount'];
+    const rows = state.payment.data.map((r) => [r.date, r.transactionId, r.paymentMethod, r.paymentType, r.bank, r.amount]);
+    const csv = [headers].concat(rows).map((row) => row.map((v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    downloadText(csv, 'ibox-payment-visible-page.csv', 'text/csv;charset=utf-8;');
+    toast('CSV halaman yang sedang ditampilkan berhasil dibuat.');
+  }
+
+  function csvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+  }
+
+  function exportDashboardCsv() {
+    const data = state.dashboard;
+    if (!data || !data.ok || !data.summary) { toast('Ringkasan dashboard belum tersedia.', 'error'); return; }
+    const rows = [
+      ['iBox Kendari · Dashboard Summary'],
+      ['Periode', data.period && data.period.label],
+      ['Metric', data.metric],
+      ['Total Sales', data.summary.totalSales],
+      ['Transactions', data.summary.transactionCount],
+      ['Quantity', data.summary.quantity],
+      ['Monthly Target', data.monthlyTarget && data.monthlyTarget.target],
+      ['Actual MTD', data.monthlyTarget && data.monthlyTarget.actual],
+      ['Estimated Closing', data.monthlyTarget && data.monthlyTarget.estimate],
+      ['GAP Proyeksi', data.monthlyTarget && data.monthlyTarget.gap],
+      [],
+      ['Tren Harian'],
+      ['Hari', 'Aktual', 'Bulan Lalu', 'Target Harian', 'Rata-rata Aktual']
+    ];
+    (data.charts && data.charts.dailyComparison || []).forEach(item => rows.push([item.day, item.actual, item.previousMonth, item.targetDaily, item.averageDaily]));
+    rows.push([], ['Kontribusi Kategori'], ['Kategori', 'Sales']);
+    (data.charts && data.charts.categoryDistribution || []).forEach(item => rows.push([item.label, item.value]));
+    rows.push([], ['Ranking Staff'], ['Staff', 'Sales', 'Struk', 'Unit']);
+    (data.charts && data.charts.staffRanking || []).forEach(item => rows.push([item.label, item.value, item.transactionCount, item.quantity]));
+    rows.push([], ['Top Produk'], ['Produk', 'Sales']);
+    (data.charts && data.charts.productRanking || []).forEach(item => rows.push([item.label, item.value]));
+    const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const stamp = (data.period && data.period.end) || new Date().toISOString().slice(0,10);
+    downloadText(csv, 'ibox-kendari-dashboard-' + stamp + '.csv', 'text/csv;charset=utf-8;');
+    toast('CSV ringkasan dashboard berhasil dibuat.');
+  }
+
+  function copyClosingSummary() {
+    const data = state.dashboard;
+    if (!data || !data.ok || !data.summary) { toast('Ringkasan closing belum tersedia.', 'error'); return; }
+    const target = data.monthlyTarget || {};
+    const pace = target.pace || {};
+    const lines = [
+      'iBox Kendari · Closing Summary',
+      'Periode: ' + ((data.period && data.period.label) || '—'),
+      'Metric: ' + (data.metric || 'Gross'),
+      'Omzet berjalan: ' + fullMoney(data.summary.totalSales),
+      'Total transaksi: ' + formatNumber(data.summary.transactionCount),
+      'Unit terjual: ' + formatNumber(data.summary.quantity),
+      'Target toko: ' + fullMoney(target.target),
+      'Aktual MTD: ' + fullMoney(target.actual),
+      'Estimasi closing: ' + fullMoney(target.estimate),
+      'GAP Proyeksi: ' + fullMoney(target.gap),
+      'Achievement aktual: ' + (target.achievement == null ? '—' : formatPercent(target.achievement)),
+      'Pace seharusnya: ' + (pace.expectedPercent == null ? '—' : formatPercent(pace.expectedPercent)),
+      'Kebutuhan rata-rata harian: ' + fullMoney(pace.requiredDailyAverage),
+      'Rata-rata harian saat ini: ' + fullMoney(pace.currentDailyAverage)
+    ];
+    const summary = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summary).then(() => toast('Ringkasan closing berhasil disalin.')).catch(() => fallbackCopyText(summary));
+    } else fallbackCopyText(summary);
+  }
+
+  function fallbackCopyText(text) {
+    const field = document.createElement('textarea');
+    field.value = text; field.setAttribute('readonly', '');
+    field.style.position = 'fixed'; field.style.opacity = '0';
+    document.body.appendChild(field); field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (err) { copied = false; }
+    field.remove();
+    if (copied) toast('Ringkasan closing berhasil disalin.');
+    else toast('Clipboard tidak tersedia pada browser ini.', 'error');
+  }
+
+  function exportDashboardPdf() {
+    if (!state.dashboard || !state.dashboard.ok) { toast('Dashboard belum siap untuk dicetak.', 'error'); return; }
+    window.print();
+  }
+
+  function downloadText(text, filename, type) {
+    const blob = new Blob(['\ufeff' + text], { type: type || 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function setPage(page) {
+    const valid = ['dashboard', 'executive', 'staff', 'breakdown', 'payment', 'stock', 'targets', 'about'];
+    state.page = page;
+    document.querySelectorAll('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.page === page));
+    document.querySelectorAll('[data-page-section]').forEach((section) => section.classList.remove('active'));
+    if (valid.indexOf(page) !== -1) {
+      const section = $('page-' + page);
+      if (section) section.classList.add('active');
+      $('globalToolbar').classList.toggle('hidden', page === 'about' || page === 'stock' || page === 'targets');
+      $('breadcrumbCurrent').textContent = pageTitle(page);
+    } else {
+      $('page-unavailable').classList.add('active');
+      $('globalToolbar').classList.add('hidden');
+      $('breadcrumbCurrent').textContent = pageTitle(page);
+      const item = (state.config && state.config.unavailable || []).find((x) => x.key === page);
+      $('unavailableTitle').innerHTML = escapeHtml(pageTitle(page)) + ' <span class="heading-accent">not available.</span>';
+      $('unavailableHeading').textContent = 'Additional source required';
+      $('unavailableReason').textContent = item ? item.reason : 'This feature does not have an active source.';
+    }
+    document.body.classList.remove('sidebar-open');
+    if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.fromTo('.page.active', { opacity: 0, y: 7 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out' });
+    if (page === 'dashboard') loadDashboard(false);
+    if (page === 'executive') state.dashboard ? renderSummary(state.dashboard) : loadDashboard(false);
+    if (page === 'staff') loadStaff();
+    if (page === 'breakdown' && !state.breakdown) loadBreakdown();
+    if (page === 'payment') loadPayment(1);
+    if (page === 'stock') loadStock(1);
+    if (page === 'targets') loadTarget();
+    if (page === 'about') loadAbout();
+  }
+
+  function pageTitle(page) {
+    const titles = { dashboard: 'Dashboard', executive: 'Performance', staff: 'Staff', breakdown: 'Breakdown', payment: 'Payment', stock: 'Monitoring Stock', targets: 'Target Management', 'staff-management': 'Staff Management', data: 'Data Management', settings: 'Settings', about: 'About' };
+    return titles[page] || 'Dashboard';
+  }
+
+  function readToolbarFilters() {
+    const mode = $('periodModeSelect').value || 'month';
+    const next = { metric: $('metricSelect').value || 'Gross', periodMode: mode };
+    if (mode === 'month') {
+      next.month = $('monthSelect').value;
+      if (!next.month) { toast('Pilih bulan terlebih dahulu.', 'error'); return false; }
+    } else if (mode === 'week') {
+      next.weekStart = $('weekSelect').value;
+      if (!next.weekStart) { toast('Pilih minggu terlebih dahulu.', 'error'); return false; }
+    } else {
+      const from = $('filterFrom').value, to = $('filterTo').value;
+      if (from && to && from > to) { toast('Tanggal awal tidak boleh melebihi tanggal akhir.', 'error'); return false; }
+      if (from) next.from = from;
+      if (to) next.to = to;
+    }
+    state.filters = next;
+    state.periodMode = mode;
+    return true;
+  }
+
+  function applyFilters() {
+    if (!readToolbarFilters()) return;
+    state.paymentPage = 1;
+    if (state.page === 'payment') loadPayment(1);
+    else if (state.page === 'staff') loadStaff();
+    else if (state.page === 'breakdown') toast('Breakdown mengikuti nilai pada sheet sumber dan tidak dihitung ulang oleh filter tanggal.');
+    else if (state.page === 'executive') loadDashboard(false);
+    else loadDashboard(false);
+  }
+
+  function resetFilters() {
+    const defaultMonth = $('monthSelect') && $('monthSelect').options.length
+      ? $('monthSelect').options[0].value
+      : (state.dashboard && state.dashboard.period ? state.dashboard.period.month : '');
+    state.filters = { metric: $('metricSelect').value || 'Gross', periodMode: 'month', month: defaultMonth };
+    state.periodMode = 'month';
+    $('periodModeSelect').value = 'month';
+    if (defaultMonth) $('monthSelect').value = defaultMonth;
+    $('filterFrom').value = ''; $('filterTo').value = '';
+    updatePeriodControlVisibility();
+    if (state.page === 'payment') loadPayment(1);
+    else if (state.page === 'staff') loadStaff();
+    else if (state.page === 'breakdown') toast('Filter tanggal direset. Breakdown tetap mengikuti data sumber.');
+    else loadDashboard(false);
+  }
+
+  function setupSearch() {
+    const input = $('globalSearch');
+    const results = $('searchResults');
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(state.searchTimer);
+      if (q.length < 2) { results.classList.remove('open'); results.innerHTML = ''; return; }
+      state.searchTimer = setTimeout(async () => {
+        const token = ++state.searchToken;
+        try {
+          const response = await serverCall('searchDashboard', q);
+          if (token !== state.searchToken) return;
+          results.innerHTML = (response.results || []).map((r) => '<button class="search-result" data-result-page="' + escapeHtml(r.page) + '"><span class="search-kind">' + escapeHtml(r.type) + '</span><strong>' + escapeHtml(r.label) + '</strong><small>' + escapeHtml(r.detail) + '</small></button>').join('') || '<div class="empty-inline">No matching staff or products.</div>';
+          results.classList.add('open');
+          results.querySelectorAll('[data-result-page]').forEach((button) => button.addEventListener('click', () => { const targetPage = button.dataset.resultPage; if (targetPage === 'payment') $('paymentSearch').value = input.value; setPage(targetPage); results.classList.remove('open'); input.blur(); }));
+        } catch (err) { results.innerHTML = '<div class="empty-inline">Search unavailable.</div>'; results.classList.add('open'); }
+      }, 260);
+    });
+    document.addEventListener('click', (event) => { if (!event.target.closest('.global-search-wrap')) results.classList.remove('open'); });
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); input.focus(); }
+      if (event.key === 'Escape') { results.classList.remove('open'); closeModal(); }
+    });
+  }
+
+  function bindCalendarTooltip() {
+    const grid = $('calendarGrid');
+    const tip = $('calendarTooltip');
+    if (!grid || !tip) return;
+    const hide = () => { tip.classList.add('hidden'); tip.textContent = ''; };
+    grid.addEventListener('pointerover', (event) => {
+      const cell = event.target.closest('[data-calendar-date]');
+      if (!cell || !grid.contains(cell)) return;
+      const amount = cell.dataset.calendarValue === '' ? 'Belum ada data aktual' : compactMoney(Number(cell.dataset.calendarValue));
+      const eventText = cell.dataset.calendarEvents || '';
+      const anomalyText = cell.dataset.calendarAnomaly === '1' ? ' · Anomali: omzet turun tajam dibanding rata-rata 7 hari sebelumnya' : '';
+      tip.textContent = formatDate(cell.dataset.calendarDate, true) + ' · ' + amount + (eventText ? ' · ' + eventText : '') + anomalyText;
+      tip.classList.remove('hidden');
+      const rect = cell.getBoundingClientRect();
+      const width = Math.min(tip.offsetWidth || 320, 360);
+      const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2));
+      let top = rect.top - tip.offsetHeight - 8;
+      if (top < 12) top = Math.min(window.innerHeight - tip.offsetHeight - 12, rect.bottom + 8);
+      tip.style.left = left + 'px';
+      tip.style.top = Math.max(12, top) + 'px';
+    });
+    grid.addEventListener('pointerout', (event) => {
+      const cell = event.target.closest('[data-calendar-date]');
+      if (cell && !cell.contains(event.relatedTarget)) hide();
+    });
+    grid.addEventListener('focusout', hide);
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.nav-item').forEach((item) => item.addEventListener('click', () => setPage(item.dataset.page)));
+    if ($('staffCategoryFilter')) $('staffCategoryFilter').addEventListener('change', () => { state.staffCategory = $('staffCategoryFilter').value; loadStaff(); });
+    document.querySelectorAll('[data-go-page]').forEach((item) => item.addEventListener('click', () => setPage(item.dataset.goPage)));
+    document.addEventListener('click', (e) => {
+      const go = e.target.closest('tr.bento-risk-row[data-go-page], .perf-card-footer-btn[data-go-page]');
+      if (go) setPage(go.dataset.goPage);
+    });
+    $('refreshButton').addEventListener('click', () => {
+      if (state.page === 'payment') loadPayment(state.paymentPage);
+      else if (state.page === 'staff') loadStaff();
+      else if (state.page === 'breakdown') loadBreakdown();
+      else if (state.page === 'stock') loadStock(state.stockPage);
+      else if (state.page === 'targets') loadTarget();
+      else if (state.page === 'about') loadAbout();
+      else loadDashboard(true);
+    });
+    $('applyFilters').addEventListener('click', applyFilters);
+    $('resetFilters').addEventListener('click', resetFilters);
+    $('metricSelect').addEventListener('change', applyFilters);
+    $('periodModeSelect').addEventListener('change', updatePeriodControlVisibility);
+    $('monthSelect').addEventListener('change', () => { if ($('periodModeSelect').value === 'month') applyFilters(); });
+    $('weekSelect').addEventListener('change', () => { if ($('periodModeSelect').value === 'week') applyFilters(); });
+    $('mobileMenu').addEventListener('click', () => document.body.classList.add('sidebar-open'));
+    $('sidebarScrim').addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+    $('sidebarCollapse').addEventListener('click', () => document.body.classList.toggle('sidebar-collapsed'));
+    $('modalClose').addEventListener('click', closeModal);
+    document.querySelectorAll('[data-staff-view]').forEach((button) => button.addEventListener('click', () => {
+      state.staffViewMode = button.dataset.staffView;
+      renderStaffView();
+    }));
+    $('staffProfileView').addEventListener('click', (event) => {
+      const select = event.target.closest('[data-staff-select]');
+      if (select) { selectStaff(select.dataset.staffSelect); return; }
+      const upload = event.target.closest('#staffPhotoUploadBtn, [data-staff-upload]');
+      if (upload) { $('staffPhotoInput').click(); return; }
+      const detail = event.target.closest('[data-staff-detail]');
+      if (detail) { openStaffDetail(detail.dataset.staffDetail); return; }
+      const scroll = event.target.closest('[data-avatar-scroll]');
+      if (scroll) {
+        const rail = $('staffAvatarRail');
+        if (rail) rail.scrollBy({ left: scroll.dataset.avatarScroll === 'right' ? 240 : -240, behavior: 'smooth' });
+      }
+    });
+    $('staffLeaderboardView').addEventListener('click', (event) => {
+      const basis = event.target.closest('[data-staff-basis]');
+      if (basis) { state.staffRankingBasis = basis.dataset.staffBasis; renderStaffLeaderboard(); return; }
+      const select = event.target.closest('[data-staff-select]');
+      if (select) selectStaff(select.dataset.staffSelect);
+    });
+    $('staffPhotoInput').addEventListener('change', () => {
+      const file = $('staffPhotoInput').files && $('staffPhotoInput').files[0];
+      if (file) uploadSelectedStaffPhoto(file);
+    });
+    $('modalBackdrop').addEventListener('click', (event) => { if (event.target === $('modalBackdrop')) closeModal(); });
+    $('breakdownStaffSelect').addEventListener('change', () => {
+      const person = state.breakdown && state.breakdown.staff.find((p) => p.name === $('breakdownStaffSelect').value);
+      if (person) renderBreakdownStaff(person);
+    });
+    $('paymentSearch').addEventListener('input', () => {
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(() => loadPayment(1), 300);
+    });
+    $('paymentMethodFilter').addEventListener('change', () => loadPayment(1));
+    $('paymentTypeFilter').addEventListener('change', () => loadPayment(1));
+    $('paymentPrev').addEventListener('click', () => { if (state.payment && state.payment.pagination.page > 1) loadPayment(state.payment.pagination.page - 1); });
+    $('paymentNext').addEventListener('click', () => { if (state.payment && state.payment.pagination.page < state.payment.pagination.totalPages) loadPayment(state.payment.pagination.page + 1); });
+    $('stockPlantFilter').addEventListener('change', () => loadStock(1));
+    $('stockSearch').addEventListener('input', () => { clearTimeout(state.searchTimer); state.searchTimer = setTimeout(() => loadStock(1), 250); });
+    $('stockPrev').addEventListener('click', () => { if (state.stock && state.stock.pagination.page > 1) loadStock(state.stock.pagination.page - 1); });
+    $('stockNext').addEventListener('click', () => { if (state.stock && state.stock.pagination.page < state.stock.pagination.totalPages) loadStock(state.stock.pagination.page + 1); });
+    $('aboutPhotoToggle').addEventListener('change', () => { state.aboutPhotoVisible = $('aboutPhotoToggle').checked; renderAbout(); });
+    $('exportPayment').addEventListener('click', exportVisiblePaymentCsv);
+    $('exportDashboardCsv').addEventListener('click', exportDashboardCsv);
+    $('exportDashboardPdf').addEventListener('click', exportDashboardPdf);
+    $('copyClosingSummary').addEventListener('click', copyClosingSummary);
+    $('profileChip').addEventListener('click', () => window.open('https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit', '_blank', 'noopener'));
+    bindCalendarTooltip();
+  }
+
+  /* ------------------------------------------------ Temporary Landing Splash */
+  const splash = { pct: 14, timer: null, dismissed: false };
+  function setSplashProgress(pct) {
+    splash.pct = Math.max(splash.pct, Math.min(100, Math.round(pct)));
+    if ($('splashProgressFill')) $('splashProgressFill').style.width = splash.pct + '%';
+  }
+  function startSplashTrickle() {
+    clearInterval(splash.timer);
+    splash.timer = setInterval(() => {
+      if (splash.dismissed || splash.pct >= 90) return;
+      const step = splash.pct < 45 ? 5 : (splash.pct < 75 ? 3 : 1);
+      setSplashProgress(splash.pct + step);
+    }, 380);
+  }
+  function dismissSplash(delayMs) {
+    if (splash.dismissed) return;
+    splash.dismissed = true;
+    clearInterval(splash.timer);
+    const el = $('splashScreen');
+    if (!el) return;
+    setTimeout(() => {
+      el.classList.add('is-leaving');
+      setTimeout(() => { el.classList.add('is-gone'); }, 580);
+    }, Math.max(0, delayMs || 0));
+  }
+
+  async function boot() {
+    refreshIcons();
+    bindEvents();
+    setupSearch();
+    updatePeriodControlVisibility();
+    if ($('splashCta')) $('splashCta').addEventListener('click', () => dismissSplash(0));
+    startSplashTrickle();
+    setSplashProgress(20);
+    try {
+      const config = await serverCall('getAppConfig');
+      if (!config || !config.ok) throw new Error('Application configuration could not be loaded.');
+      state.config = config;
+      $('metricSelect').value = config.defaultMetric || 'Gross';
+      state.filters = { metric: config.defaultMetric || 'Gross', periodMode: 'month' };
+      setSplashProgress(52);
+      await loadDashboard(false);
+      setSplashProgress(100);
+      if ($('splashCtaCircle')) $('splashCtaCircle').innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+      if ($('splashCta')) $('splashCta').disabled = false;
+      dismissSplash(320);
+    } catch (err) {
+      showSourceError(err.message);
+      $('sourceStatus').textContent = 'Connection error';
+      $('connectionDot').classList.add('error');
+      toast(err.message, 'error');
+      dismissSplash(220);
+    }
+    refreshIcons();
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>

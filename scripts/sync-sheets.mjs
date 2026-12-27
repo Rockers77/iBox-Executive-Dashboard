@@ -140,11 +140,51 @@ async function fetchViaSheetsApi(saJson) {
   return sheets;
 }
 
+// Exact sheet GIDs from "Dashboard 2" so we can use Google Sheets' native raw CSV export
+// (export?format=csv&gid=...) which preserves every cell verbatim without GViz type inference.
+const SHEET_GIDS = {
+  'Data Sales': 0,
+  'Data Payment': 1394249856,
+  'Breakdown': 1180759227,
+  'Stock': 1056443316,
+  'Target': 1573388575,
+  'Staff': 67353883
+};
+
+const REQUIRED_HEADERS = {
+  'Data Sales': ['Order Date', 'Gross', 'SRP'],
+  'Data Payment': ['Transaction Date', 'Amount main Issuer'],
+  'Stock': ['Material']
+};
+
+function trimMatrix(matrix) {
+  const cleaned = matrix.map((row) => {
+    let end = row.length;
+    while (end > 0 && (row[end - 1] === '' || row[end - 1] == null)) end--;
+    return row.slice(0, end);
+  });
+  let lastNonEmpty = cleaned.length;
+  while (lastNonEmpty > 0 && cleaned[lastNonEmpty - 1].length === 0) lastNonEmpty--;
+  return cleaned.slice(0, lastNonEmpty);
+}
+
+function assertValidHeaders(tabName, matrix) {
+  const needed = REQUIRED_HEADERS[tabName];
+  if (!needed) return;
+  const headers = (matrix[0] || []).map((h) => String(h || '').trim().toLowerCase());
+  const missing = needed.filter((col) => !headers.includes(col.toLowerCase()));
+  if (missing.length) {
+    throw new Error(`Validasi gagal pada tab "${tabName}": header wajib hilang (${missing.join(', ')}).`);
+  }
+}
+
 async function fetchViaPublicCsv() {
   const sheets = {};
   for (const tab of REQUIRED_TABS) {
-    // headers=0 prevents Google Visualization from merging top title rows into row 0 (critical for Breakdown).
-    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab)}`;
+    const gid = SHEET_GIDS[tab];
+    const url = gid !== undefined
+      ? `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`
+      : `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`;
     const r = await fetch(url, { redirect: 'follow' });
     const ct = r.headers.get('content-type') || '';
     const text = await r.text();
@@ -154,12 +194,10 @@ async function fetchViaPublicCsv() {
         'Tambahkan secret GOOGLE_SERVICE_ACCOUNT_JSON di GitHub Actions, atau atur akses Google Sheet ke "Anyone with the link (Viewer)".'
       );
     }
-    const parsed = parseCSV(text).map((row) => {
-      let end = row.length;
-      while (end > 0 && row[end - 1] === '') end--;
-      return row.slice(0, end);
-    });
-    sheets[tab] = projectColumns(tab, parsed);
+    const parsed = trimMatrix(parseCSV(text));
+    const projected = projectColumns(tab, parsed);
+    assertValidHeaders(tab, projected);
+    sheets[tab] = projected;
     console.log(`  ✓ ${tab}: ${sheets[tab].length} rows`);
   }
   return sheets;

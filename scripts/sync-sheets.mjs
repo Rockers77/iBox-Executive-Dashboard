@@ -143,7 +143,8 @@ async function fetchViaSheetsApi(saJson) {
 async function fetchViaPublicCsv() {
   const sheets = {};
   for (const tab of REQUIRED_TABS) {
-    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+    // headers=0 prevents Google Visualization from merging top title rows into row 0 (critical for Breakdown).
+    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(tab)}`;
     const r = await fetch(url, { redirect: 'follow' });
     const ct = r.headers.get('content-type') || '';
     const text = await r.text();
@@ -153,7 +154,12 @@ async function fetchViaPublicCsv() {
         'Tambahkan secret GOOGLE_SERVICE_ACCOUNT_JSON di GitHub Actions, atau atur akses Google Sheet ke "Anyone with the link (Viewer)".'
       );
     }
-    sheets[tab] = projectColumns(tab, parseCSV(text));
+    const parsed = parseCSV(text).map((row) => {
+      let end = row.length;
+      while (end > 0 && row[end - 1] === '') end--;
+      return row.slice(0, end);
+    });
+    sheets[tab] = projectColumns(tab, parsed);
     console.log(`  ✓ ${tab}: ${sheets[tab].length} rows`);
   }
   return sheets;

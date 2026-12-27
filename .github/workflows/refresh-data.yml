@@ -2,8 +2,8 @@ name: Refresh Google Sheets Data
 
 on:
   schedule:
-    # Refresh otomatis setiap 1 jam sekali (menit ke-0)
-    - cron: '0 * * * *'
+    # Refresh otomatis setiap 30 menit di menit non-sibuk (lebih stabil di GitHub Actions)
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:

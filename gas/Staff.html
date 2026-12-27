@@ -27,10 +27,20 @@
   <section id="staffLeaderboardView" class="staff-view-panel hidden">
     <article class="panel staff-leaderboard-panel">
       <div class="staff-leaderboard-toolbar">
-        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
+        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih tahun, minggu, dan basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
         <div class="staff-basis-toggle" role="group" aria-label="Ranking basis">
           <button type="button" class="staff-basis-btn active" data-staff-basis="unit">Basis Unit (Device)</button>
           <button type="button" class="staff-basis-btn" data-staff-basis="struk">Basis Struk (POS)</button>
+        </div>
+      </div>
+      <div class="staff-week-bar" id="staffLeaderboardPeriodBar">
+        <div class="staff-year-group">
+          <span class="staff-week-bar-label">Tahun</span>
+          <div class="staff-year-toggle" id="staffLeaderboardYearToggle" role="group" aria-label="Pilih tahun leaderboard"></div>
+        </div>
+        <div class="staff-week-group">
+          <span class="staff-week-bar-label">Urutan per Week</span>
+          <div class="staff-week-toggle" id="staffLeaderboardWeekToggle" role="group" aria-label="Pilih minggu leaderboard"></div>
         </div>
       </div>
       <div class="table-scroll staff-leaderboard-scroll">

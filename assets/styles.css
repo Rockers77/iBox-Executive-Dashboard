@@ -526,6 +526,20 @@ body.sidebar-collapsed .connection-dot { display: none; }
 .staff-leaderboard-panel { padding:19px; }
 .staff-leaderboard-toolbar { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:15px; }
 .staff-leaderboard-toolbar h2 { margin:5px 0 0; font:700 17px Manrope,sans-serif; }
+.staff-week-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 12px; margin-bottom:14px; border:1px solid var(--border-soft); border-radius:14px; background:rgba(0,0,0,.32); }
+.staff-year-group, .staff-week-group { display:flex; align-items:center; gap:9px; min-width:0; }
+.staff-week-group { flex:1 1 360px; }
+.staff-week-bar-label { flex:0 0 auto; color:var(--muted-2); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; white-space:nowrap; }
+.staff-year-toggle { display:inline-flex; align-items:center; gap:5px; padding:3px; border:1px solid var(--border-soft); border-radius:11px; background:#141317; }
+.staff-year-btn { padding:6px 11px; border:0; border-radius:8px; background:transparent; color:#a6a1ab; font-size:10px; font-weight:700; cursor:pointer; transition:background .16s ease,color .16s ease; white-space:nowrap; }
+.staff-year-btn:hover { color:#eeeaf2; }
+.staff-year-btn.active { background:linear-gradient(135deg,#a98bf9,#c6a6f0); color:#16121d; }
+.staff-week-toggle { display:flex; align-items:center; gap:6px; overflow-x:auto; padding:2px 2px 4px; scrollbar-width:thin; scrollbar-color:rgba(198,166,240,.28) transparent; }
+.staff-week-btn { flex:0 0 auto; display:grid; gap:1px; text-align:left; padding:6px 11px; border:1px solid var(--border-soft); border-radius:10px; background:#19181d; color:#c8c3cf; font-size:10px; font-weight:700; cursor:pointer; transition:border-color .16s ease,background .16s ease,color .16s ease; white-space:nowrap; }
+.staff-week-btn small { color:#8b8693; font-size:8px; font-weight:500; }
+.staff-week-btn:hover { border-color:rgba(198,166,240,.38); color:#f4f1f8; }
+.staff-week-btn.active { border-color:rgba(198,166,240,.65); background:linear-gradient(135deg,rgba(169,139,249,.26),rgba(198,166,240,.14)); color:#f8fafc; }
+.staff-week-btn.active small { color:#d8c5f4; }
 .staff-leaderboard-scroll { border:1px solid var(--border-soft); border-radius:14px; }
 .staff-leaderboard-table { min-width:1050px; }
 .staff-leaderboard-table th { white-space:nowrap; }

@@ -519,10 +519,20 @@
   <section id="staffLeaderboardView" class="staff-view-panel hidden">
     <article class="panel staff-leaderboard-panel">
       <div class="staff-leaderboard-toolbar">
-        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
+        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih tahun, minggu, dan basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
         <div class="staff-basis-toggle" role="group" aria-label="Ranking basis">
           <button type="button" class="staff-basis-btn active" data-staff-basis="unit">Basis Unit (Device)</button>
           <button type="button" class="staff-basis-btn" data-staff-basis="struk">Basis Struk (POS)</button>
+        </div>
+      </div>
+      <div class="staff-week-bar" id="staffLeaderboardPeriodBar">
+        <div class="staff-year-group">
+          <span class="staff-week-bar-label">Tahun</span>
+          <div class="staff-year-toggle" id="staffLeaderboardYearToggle" role="group" aria-label="Pilih tahun leaderboard"></div>
+        </div>
+        <div class="staff-week-group">
+          <span class="staff-week-bar-label">Urutan per Week</span>
+          <div class="staff-week-toggle" id="staffLeaderboardWeekToggle" role="group" aria-label="Pilih minggu leaderboard"></div>
         </div>
       </div>
       <div class="table-scroll staff-leaderboard-scroll">
@@ -640,6 +650,8 @@
     staffViewMode: 'profile',
     staffRankingBasis: 'unit',
     staffCategory: '',
+    staffLeaderboardYear: null,
+    staffLeaderboardWeek: 'period',
     periodMode: 'month',
     periodInitialized: false,
     paymentType: '',
@@ -1948,6 +1960,15 @@
         ? '<strong>' + (reconciliation.balanced ? 'Seimbang' : 'Perlu rekonsiliasi') + '</strong> · Total toko ' + money(reconciliation.storeTotal) + ' · Total staff ' + money(reconciliation.rosterSales) + ' · Selisih ' + money(reconciliation.delta) + '<small>' + escapeHtml(reconciliation.note) + '</small>'
         : 'Rekonsiliasi tidak tersedia.';
       if (!result.data.some((p) => p.name === state.selectedStaffName)) state.selectedStaffName = result.data.length ? result.data[0].name : null;
+      const wl = result.weeklyLeaderboard || { years: [], activeYear: null, weeks: [] };
+      const years = wl.years || [];
+      if (!years.includes(Number(state.staffLeaderboardYear))) {
+        state.staffLeaderboardYear = wl.activeYear || years[0] || null;
+      }
+      if (state.staffLeaderboardWeek !== 'period') {
+        const weekExists = (wl.weeks || []).some((w) => w.key === state.staffLeaderboardWeek);
+        if (!weekExists) state.staffLeaderboardWeek = 'period';
+      }
       renderStaffView();
     } catch (err) {
       $('staffProfileContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Could not load staff</h3><p>' + escapeHtml(err.message) + '</p></div>';
@@ -2183,7 +2204,52 @@
 
   function renderStaffLeaderboard() {
     const host = $('staffLeaderboardBody');
-    const data = (state.staff && state.staff.data || []).slice();
+    const baseData = (state.staff && state.staff.data || []).slice();
+    const wl = (state.staff && state.staff.weeklyLeaderboard) || { years: [], activeYear: null, weeks: [] };
+    const years = wl.years || [];
+    const allWeeks = wl.weeks || [];
+
+    if (!years.includes(Number(state.staffLeaderboardYear))) {
+      state.staffLeaderboardYear = wl.activeYear || years[0] || null;
+    }
+    const activeYear = Number(state.staffLeaderboardYear);
+    const weeksInYear = allWeeks.filter((w) => Number(w.year) === activeYear);
+
+    const yearHost = $('staffLeaderboardYearToggle');
+    if (yearHost) {
+      yearHost.innerHTML = years.map((yr) => '<button type="button" class="staff-year-btn ' + (Number(yr) === activeYear ? 'active' : '') + '" data-leaderboard-year="' + escapeHtml(yr) + '">' + escapeHtml(yr) + '</button>').join('') || '<span class="muted">–</span>';
+    }
+
+    const weekHost = $('staffLeaderboardWeekToggle');
+    const periodSubLabel = state.staff && state.staff.period ? state.staff.period.label : 'Semua';
+    if (weekHost) {
+      const periodBtn = '<button type="button" class="staff-week-btn ' + (state.staffLeaderboardWeek === 'period' ? 'active' : '') + '" data-leaderboard-week="period"><span>Periode Aktif</span><small>' + escapeHtml(periodSubLabel) + '</small></button>';
+      const weekBtns = weeksInYear.map((w) => '<button type="button" class="staff-week-btn ' + (state.staffLeaderboardWeek === w.key ? 'active' : '') + '" data-leaderboard-week="' + escapeHtml(w.key) + '"><span>' + escapeHtml(w.label) + '</span><small>' + escapeHtml(w.shortRange || w.periodLabel) + '</small></button>').join('');
+      weekHost.innerHTML = periodBtn + weekBtns;
+    }
+
+    const activeWeek = state.staffLeaderboardWeek !== 'period'
+      ? (weeksInYear.find((w) => w.key === state.staffLeaderboardWeek) || allWeeks.find((w) => w.key === state.staffLeaderboardWeek) || null)
+      : null;
+
+    let data;
+    if (activeWeek) {
+      const baseByName = {};
+      baseData.forEach((p) => { baseByName[normalizeClientText(p.name)] = p; });
+      data = (activeWeek.staff || []).map((ws) => {
+        const base = baseByName[normalizeClientText(ws.name)] || {};
+        return Object.assign({}, base, ws, {
+          name: ws.name,
+          photoUrl: base.photoUrl || '',
+          role: base.role || 'ERO',
+          targetKpi: base.targetKpi || null,
+          overallKpi: base.overallKpi || null
+        });
+      });
+    } else {
+      data = baseData;
+    }
+
     data.sort((a, b) => state.staffRankingBasis === 'unit'
       ? (Number(b.quantity || 0) - Number(a.quantity || 0) || Number(b.sales || 0) - Number(a.sales || 0))
       : (Number(b.transactionCount || 0) - Number(a.transactionCount || 0) || Number(b.sales || 0) - Number(a.sales || 0)));
@@ -2192,14 +2258,17 @@
       const kpi = p.targetKpi || p.overallKpi || {};
       const target = Number(kpi.target || 0);
       const achievement = target > 0 ? Number(p.sales || 0) / target : p.achievementRate;
-      const estimate = kpi.estimatedClosing;
+      const estimate = activeWeek ? null : kpi.estimatedClosing;
       const photo = p.photoUrl
         ? '<span class="staff-table-avatar-wrap"><img class="staff-table-avatar" src="' + escapeHtml(p.photoUrl) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="staff-table-avatar-fallback" style="display:none">' + escapeHtml(initials(p.name)) + '</span></span>'
         : '<span class="staff-table-avatar-fallback">' + escapeHtml(initials(p.name)) + '</span>';
       const vsAverage = p.vsTeamAverage == null ? '—' : (p.vsTeamAverage >= 0 ? '+' : '') + formatPercent(p.vsTeamAverage);
       return '<tr class="staff-leaderboard-row" data-staff-select="' + escapeHtml(p.name) + '"><td><span class="staff-table-rank ' + (i === 0 ? 'top-rank' : '') + '">' + (i + 1) + '</span></td><td><button class="staff-table-person" type="button" data-staff-select="' + escapeHtml(p.name) + '">' + photo + '<span><strong>' + escapeHtml(p.name) + '</strong><small>' + escapeHtml(p.role || 'ERO') + ' · ' + formatNumber(p.transactionCount) + ' struk · ' + formatNumber(p.quantity) + ' unit</small></span></button></td><td><strong>' + money(p.sales) + '</strong></td><td>' + money(p.teamAverage) + '</td><td>' + escapeHtml(vsAverage) + '</td><td>' + money(target || null) + '</td><td>' + (achievement == null ? '—' : formatPercent(achievement)) + '</td><td>' + money(estimate) + '</td><td>' + money(p.averageTransactionValue) + '</td><td>' + formatNumber(p.transactionCount) + '</td><td>' + formatNumber(p.quantity) + '</td><td>' + sparklineSvg(p.dailyTrend, 'table-sparkline') + '</td><td>' + staffStatusPill(p.performanceStatus) + '</td></tr>';
     }).join('') || '<tr><td colspan="13" class="table-empty">No staff records available.</td></tr>';
-    $('staffLeaderboardFoot').textContent = 'Basis ranking: ' + (state.staffRankingBasis === 'unit' ? 'Quantity / Unit' : 'Unique POS / Struk') + ' · ' + formatNumber(data.length) + ' staff · ' + (state.staff.period ? state.staff.period.label : '') + (state.staff.selectedCategory ? ' · Kategori: ' + state.staff.selectedCategory : '');
+    const scopeText = activeWeek
+      ? (activeWeek.label + ' (' + activeWeek.periodLabel + ')')
+      : (state.staff.period ? state.staff.period.label : '');
+    $('staffLeaderboardFoot').textContent = 'Basis ranking: ' + (state.staffRankingBasis === 'unit' ? 'Quantity / Unit' : 'Unique POS / Struk') + ' · ' + scopeText + ' · ' + formatNumber(data.length) + ' staff' + (state.staff.selectedCategory ? ' · Kategori: ' + state.staff.selectedCategory : '');
   }
 
   async function uploadSelectedStaffPhoto(file) {
@@ -2828,6 +2897,24 @@
     $('staffLeaderboardView').addEventListener('click', (event) => {
       const basis = event.target.closest('[data-staff-basis]');
       if (basis) { state.staffRankingBasis = basis.dataset.staffBasis; renderStaffLeaderboard(); return; }
+      const yearBtn = event.target.closest('[data-leaderboard-year]');
+      if (yearBtn) {
+        const nextYear = Number(yearBtn.dataset.leaderboardYear);
+        state.staffLeaderboardYear = nextYear;
+        const wl = (state.staff && state.staff.weeklyLeaderboard) || { weeks: [] };
+        const yearWeeks = (wl.weeks || []).filter((w) => Number(w.year) === nextYear);
+        if (state.staffLeaderboardWeek !== 'period' && !yearWeeks.some((w) => w.key === state.staffLeaderboardWeek)) {
+          state.staffLeaderboardWeek = yearWeeks.length ? yearWeeks[0].key : 'period';
+        }
+        renderStaffLeaderboard();
+        return;
+      }
+      const weekBtn = event.target.closest('[data-leaderboard-week]');
+      if (weekBtn) {
+        state.staffLeaderboardWeek = weekBtn.dataset.leaderboardWeek || 'period';
+        renderStaffLeaderboard();
+        return;
+      }
       const select = event.target.closest('[data-staff-select]');
       if (select) selectStaff(select.dataset.staffSelect);
     });

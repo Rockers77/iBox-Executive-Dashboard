@@ -302,9 +302,99 @@ function getStaffData(filters) {
     const rosterSales = data.reduce(function(sum, person) { return sum + Number(person.sales || 0); }, 0);
     const delta = storeTotal - rosterSales;
     const categories = uniqueSorted_(allRows.map(function(r) { return staffCategoryLabel_(r); })).filter(function(x) { return x && x !== 'Other'; });
+
+    // Build year-safe weekly leaderboard buckets (keyed by ISO Monday start date YYYY-MM-DD so weeks never collide across years)
+    const targetByKey = {};
+    data.forEach(function(p) {
+      const kpi = p.targetKpi || p.overallKpi || null;
+      targetByKey[normalizePerson_(p.name)] = kpi && Number(kpi.target) > 0 ? Number(kpi.target) : null;
+    });
+    const scopedHistoryRows = selectedCategory
+      ? sales.records.filter(function(r) { return normalizeHeader_(staffCategoryLabel_(r)) === normalizeHeader_(selectedCategory); })
+      : sales.records;
+    const weekBuckets = {};
+    scopedHistoryRows.forEach(function(r) {
+      if (!r.date) return;
+      const monday = mondayOf_(r.date);
+      const weekKey = isoDate_(monday);
+      if (!weekBuckets[weekKey]) weekBuckets[weekKey] = { monday: monday, rows: [] };
+      weekBuckets[weekKey].rows.push(r);
+    });
+    const maxSalesDate = maxDate_(sales.records);
+    const yearsMap = {};
+    const weeksList = Object.keys(weekBuckets).sort().reverse().map(function(weekKey) {
+      const bucket = weekBuckets[weekKey];
+      const monday = bucket.monday;
+      const sunday = new Date(monday); sunday.setDate(sunday.getDate() + 6);
+      const isLatestWeek = maxSalesDate >= monday && maxSalesDate <= dayEnd_(sunday);
+      const endDate = isLatestWeek ? dayStart_(maxSalesDate) : sunday;
+      const isoYear = isoWeekYear_(monday);
+      const isoWeek = isoWeekNumber_(monday);
+      yearsMap[isoYear] = true;
+      const weekDates = [];
+      for (let cursor = dayStart_(monday); cursor.getTime() <= endDate.getTime(); cursor.setDate(cursor.getDate() + 1)) {
+        weekDates.push(isoDate_(cursor));
+      }
+      const weekRanking = aggregateSalesBy_(bucket.rows, metric, 'staff');
+      const weekSalesByName = {};
+      weekRanking.forEach(function(person) { weekSalesByName[normalizePerson_(person.label)] = person; });
+      const weekStoreTotal = summarizeSales_(bucket.rows, metric).totalSales;
+      const weekTeamAverage = weekStoreTotal / rosterCount;
+      const weekStaff = Object.keys(allNames).map(function(key) {
+        const name = allNames[key];
+        const person = weekSalesByName[key] || { label: name, value: 0, transactionCount: 0, quantity: 0 };
+        const personRows = bucket.rows.filter(function(r) { return normalizePerson_(r.staff) === key; });
+        const dailyMap = {};
+        aggregateSalesByDate_(personRows, metric).forEach(function(item) { dailyMap[item.date] = item.value; });
+        const targetVal = targetByKey[key] || null;
+        const ach = targetVal ? Number(person.value || 0) / targetVal : null;
+        const vsAvg = weekTeamAverage ? Number(person.value || 0) / weekTeamAverage - 1 : null;
+        return {
+          name: name,
+          sales: person.value,
+          transactionCount: person.transactionCount,
+          quantity: person.quantity,
+          averageTransactionValue: person.transactionCount ? person.value / person.transactionCount : null,
+          teamAverage: weekTeamAverage,
+          vsTeamAverage: vsAvg,
+          achievementRate: ach,
+          performanceStatus: staffPerformanceStatus_(ach, vsAvg, person.value),
+          dailyTrend: weekDates.map(function(date) { return { date: date, value: Number(dailyMap[date] || 0) }; })
+        };
+      });
+      const sameYear = monday.getFullYear() === endDate.getFullYear();
+      const sameMonth = sameYear && monday.getMonth() === endDate.getMonth();
+      const shortRange = sameMonth
+        ? Utilities.formatDate(monday, APP.TIME_ZONE, 'dd') + '–' + Utilities.formatDate(endDate, APP.TIME_ZONE, 'dd MMM yyyy')
+        : (sameYear
+          ? Utilities.formatDate(monday, APP.TIME_ZONE, 'dd MMM') + '–' + Utilities.formatDate(endDate, APP.TIME_ZONE, 'dd MMM yyyy')
+          : Utilities.formatDate(monday, APP.TIME_ZONE, 'dd MMM yyyy') + '–' + Utilities.formatDate(endDate, APP.TIME_ZONE, 'dd MMM yyyy'));
+      return {
+        key: weekKey,
+        start: weekKey,
+        end: isoDate_(endDate),
+        year: isoYear,
+        weekNumber: isoWeek,
+        label: 'W' + String(isoWeek).padStart(2, '0') + ' · ' + isoYear,
+        shortRange: shortRange,
+        periodLabel: periodLabel_(monday, endDate),
+        storeTotal: weekStoreTotal,
+        teamAverage: weekTeamAverage,
+        staff: weekStaff
+      };
+    });
+    const availableYears = Object.keys(yearsMap).map(Number).sort(function(a, b) { return b - a; });
+    const periodYear = isoWeekYear_(period.end);
+    const activeYear = availableYears.indexOf(periodYear) !== -1 ? periodYear : (availableYears[0] || period.end.getFullYear());
+
     return {
       ok: true,
       data: data,
+      weeklyLeaderboard: {
+        years: availableYears,
+        activeYear: activeYear,
+        weeks: weeksList
+      },
       categoryOptions: categories,
       selectedCategory: selectedCategory,
       teamAverageSales: teamAverage,
@@ -1153,6 +1243,12 @@ function isoWeekNumber_(date) {
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
 }
+function isoWeekYear_(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  return d.getUTCFullYear();
+}
 function previousMonthPeriod_(period) {
   const start = period.start;
   const prevStart = new Date(start.getFullYear(), start.getMonth() - 1, 1);
@@ -1202,7 +1298,7 @@ function getPeriodOptions_(records) {
     months[monthKey] = true;
     const monday = mondayOf_(r.date);
     const key = isoDate_(monday);
-    weeks[key] = { start: key, label: 'Week ' + isoWeekNumber_(monday) + ' · ' + Utilities.formatDate(monday, APP.TIME_ZONE, 'dd MMM yyyy') };
+    weeks[key] = { start: key, year: isoWeekYear_(monday), week: isoWeekNumber_(monday), label: 'W' + String(isoWeekNumber_(monday)).padStart(2, '0') + ' (' + isoWeekYear_(monday) + ') · ' + Utilities.formatDate(monday, APP.TIME_ZONE, 'dd MMM yyyy') };
   });
   return {
     months: Object.keys(months).sort().reverse().map(function(key) { return { value: key, label: Utilities.formatDate(parseDate_(key + '-01'), APP.TIME_ZONE, 'MMMM yyyy') }; }),

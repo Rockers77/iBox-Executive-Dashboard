@@ -1,13 +1,24 @@
 <section class="page" id="page-about" data-page-section="about">
-  <div class="page-heading"><div><h1>About<span class="heading-accent">.</span></h1></div></div>
-  <article class="panel about-hero">
-    <div class="about-photo-toggle"><span>Foto</span><label class="switch"><input type="checkbox" id="aboutPhotoToggle" checked><span class="switch-slider"></span></label><strong id="aboutPhotoToggleLabel">Show</strong></div>
-    <div class="about-photo-wrap" id="aboutPhotoWrap"><img id="aboutProfilePhoto" class="about-profile-photo hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fadlan"><div class="about-photo-placeholder" id="aboutPhotoPlaceholder"><i data-lucide="user-round"></i><span>Belum ada foto</span></div></div>
-    <div class="about-name-block"><h2 id="aboutName">Fadlan</h2><p id="aboutRole">Store Leader</p></div>
-    <div class="about-quote" id="aboutQuote">“Berani berbeda, konsisten berkarya”</div>
-  </article>
-  <article class="panel about-history-panel">
-    <div class="panel-head"><h2>Service History</h2></div>
-    <div class="service-timeline" id="serviceTimeline"></div>
-  </article>
+  <div class="about-stage">
+    <div class="about-topo" aria-hidden="true"></div>
+    <div class="about-grid">
+      <div class="about-intro">
+        <h1 class="about-greeting" id="aboutName">
+          <span class="about-greeting-accent">Hi, saya</span>
+          <span class="about-greeting-name">Fadlan<br>Pratama</span>
+        </h1>
+      </div>
+
+      <div class="about-portrait-stage" id="aboutPortraitStage" role="img" aria-label="Fadlan Pratama — arahkan kursor ke wajah untuk efek Spider-Man" tabindex="0">
+        <img id="aboutProfilePhoto" class="about-portrait-img about-portrait-base" src="./assets/about/fadlan-base.png" alt="Fadlan Pratama" draggable="false">
+        <img id="aboutSpiderPhoto" class="about-portrait-img about-portrait-spider" src="./assets/about/fadlan-spiderman.png" alt="" aria-hidden="true" draggable="false">
+      </div>
+
+      <aside class="about-history" aria-label="Service History">
+        <h2 class="about-history-title">Service History</h2>
+        <div class="service-timeline" id="serviceTimeline"></div>
+      </aside>
+    </div>
+  </div>
 </section>
+

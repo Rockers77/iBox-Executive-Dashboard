@@ -665,18 +665,29 @@
 </section>
 
         <section class="page" id="page-about" data-page-section="about">
-  <div class="page-heading"><div><h1>About<span class="heading-accent">.</span></h1></div></div>
-  <article class="panel about-hero">
-    <div class="about-photo-toggle"><span>Foto</span><label class="switch"><input type="checkbox" id="aboutPhotoToggle" checked><span class="switch-slider"></span></label><strong id="aboutPhotoToggleLabel">Show</strong></div>
-    <div class="about-photo-wrap" id="aboutPhotoWrap"><img id="aboutProfilePhoto" class="about-profile-photo hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fadlan"><div class="about-photo-placeholder" id="aboutPhotoPlaceholder"><i data-lucide="user-round"></i><span>Belum ada foto</span></div></div>
-    <div class="about-name-block"><h2 id="aboutName">Fadlan</h2><p id="aboutRole">Store Leader</p></div>
-    <div class="about-quote" id="aboutQuote">“Berani berbeda, konsisten berkarya”</div>
-  </article>
-  <article class="panel about-history-panel">
-    <div class="panel-head"><h2>Service History</h2></div>
-    <div class="service-timeline" id="serviceTimeline"></div>
-  </article>
+  <div class="about-stage">
+    <div class="about-topo" aria-hidden="true"></div>
+    <div class="about-grid">
+      <div class="about-intro">
+        <h1 class="about-greeting" id="aboutName">
+          <span class="about-greeting-accent">Hi, saya</span>
+          <span class="about-greeting-name">Fadlan<br>Pratama</span>
+        </h1>
+      </div>
+
+      <div class="about-portrait-stage" id="aboutPortraitStage" role="img" aria-label="Fadlan Pratama — arahkan kursor ke wajah untuk efek Spider-Man" tabindex="0">
+        <img id="aboutProfilePhoto" class="about-portrait-img about-portrait-base" src="./assets/about/fadlan-base.png" alt="Fadlan Pratama" draggable="false">
+        <img id="aboutSpiderPhoto" class="about-portrait-img about-portrait-spider" src="./assets/about/fadlan-spiderman.png" alt="" aria-hidden="true" draggable="false">
+      </div>
+
+      <aside class="about-history" aria-label="Service History">
+        <h2 class="about-history-title">Service History</h2>
+        <div class="service-timeline" id="serviceTimeline"></div>
+      </aside>
+    </div>
+  </div>
 </section>
+
 
         <section class="page" id="page-unavailable" data-page-section="unavailable">
   <div class="page-heading"><div><h1 id="unavailableTitle">Unavailable<span class="heading-accent">.</span></h1></div></div>
@@ -2658,24 +2669,51 @@
   function renderAbout() {
     if (!state.about) return;
     const p = state.about;
-    $('aboutName').textContent = p.name || 'Fadlan';
-    $('aboutRole').textContent = p.role || 'Store Leader';
-    $('aboutQuote').textContent = '“' + (p.quote || 'Berani berbeda, konsisten berkarya') + '”';
-    const toggle = $('aboutPhotoToggle');
-    if (toggle) toggle.checked = state.aboutPhotoVisible;
-    $('aboutPhotoToggleLabel').textContent = state.aboutPhotoVisible ? 'Show' : 'Hide';
-    $('aboutPhotoWrap').classList.toggle('hidden', !state.aboutPhotoVisible);
-    const image = $('aboutProfilePhoto'), placeholder = $('aboutPhotoPlaceholder');
-    if (p.photoUrl) {
-      image.src = p.photoUrl; image.classList.remove('hidden'); placeholder.classList.add('hidden');
-      image.onerror = function() { image.classList.add('hidden'); placeholder.classList.remove('hidden'); };
-    } else {
-      image.classList.add('hidden'); placeholder.classList.remove('hidden');
-      const placeholderText = placeholder.querySelector('span');
-      if (placeholderText) placeholderText.textContent = 'Belum ada foto';
+    const timeline = $('serviceTimeline');
+    if (timeline) {
+      const items = (p.history || []).slice().reverse();
+      timeline.innerHTML = items.map((h) => {
+        const isCurrent = /present|sekarang|saat ini/i.test(String(h.period || ''));
+        return '<div class="service-item' + (isCurrent ? ' is-current' : '') + '"><strong>' + escapeHtml(h.role) + '</strong><span>' + escapeHtml(h.period) + '</span></div>';
+      }).join('');
     }
-    $('serviceTimeline').innerHTML = (p.history || []).map((h,i) => '<div class="service-item"><strong>' + escapeHtml(h.period) + '</strong><span>' + escapeHtml(h.role) + '</span></div>').join('');
     refreshIcons();
+  }
+
+  function bindAboutPortraitSpotlight() {
+    const stage = $('aboutPortraitStage');
+    if (!stage || stage.dataset.spotlightBound) return;
+    stage.dataset.spotlightBound = '1';
+    let touchPinned = false;
+    const setPos = (clientX, clientY) => {
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      stage.style.setProperty('--mx', x.toFixed(1) + 'px');
+      stage.style.setProperty('--my', y.toFixed(1) + 'px');
+      stage.style.setProperty('--spot-r', Math.round(rect.width * 0.36) + 'px');
+    };
+    stage.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      setPos(e.clientX, e.clientY);
+      stage.classList.add('is-spidey');
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' && !touchPinned) return;
+      setPos(e.clientX, e.clientY);
+      stage.classList.add('is-spidey');
+    });
+    stage.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
+      stage.classList.remove('is-spidey');
+    });
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      touchPinned = !touchPinned;
+      setPos(e.clientX, e.clientY);
+      stage.classList.toggle('is-spidey', touchPinned);
+    });
   }
 
   function exportVisiblePaymentCsv() {
@@ -3023,7 +3061,7 @@
     $('stockSearch').addEventListener('input', () => { clearTimeout(state.searchTimer); state.searchTimer = setTimeout(() => loadStock(1), 250); });
     $('stockPrev').addEventListener('click', () => { if (state.stock && state.stock.pagination.page > 1) loadStock(state.stock.pagination.page - 1); });
     $('stockNext').addEventListener('click', () => { if (state.stock && state.stock.pagination.page < state.stock.pagination.totalPages) loadStock(state.stock.pagination.page + 1); });
-    $('aboutPhotoToggle').addEventListener('change', () => { state.aboutPhotoVisible = $('aboutPhotoToggle').checked; renderAbout(); });
+    bindAboutPortraitSpotlight();
     $('exportPayment').addEventListener('click', exportVisiblePaymentCsv);
     $('exportDashboardCsv').addEventListener('click', exportDashboardCsv);
     $('exportDashboardPdf').addEventListener('click', exportDashboardPdf);

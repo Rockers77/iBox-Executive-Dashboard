@@ -1836,27 +1836,42 @@ body.sidebar-collapsed .connection-dot { display: none; }
   to { transform: rotate(360deg); }
 }
 
+body:has(.splash-screen:not(.is-gone)) {
+  overflow: hidden;
+}
+
 .sp-card-aura {
   position: absolute;
-  inset: -16px;
-  border-radius: 40px;
-  overflow: hidden;
-  filter: blur(20px);
+  inset: -24px;
+  border-radius: 50%;
+  filter: blur(26px);
   opacity: .16;
   pointer-events: none;
   transition: opacity .45s ease;
+  background: conic-gradient(
+    from 12deg,
+    transparent 0deg,
+    #d8ff78 34deg,
+    rgba(216, 255, 120, .92) 72deg,
+    transparent 108deg,
+    transparent 180deg,
+    #dfd3fe 214deg,
+    rgba(223, 211, 254, .92) 252deg,
+    transparent 288deg,
+    transparent 360deg
+  );
+  animation: spOrbitGlow 3.6s linear infinite;
 }
 
 .sp-card-rim {
   position: absolute;
-  inset: -1.5px;
-  border-radius: 28.5px;
+  inset: -2px;
+  border-radius: 29px;
   overflow: hidden;
-  background: #383838;
+  background: #3a3a3a;
   pointer-events: none;
 }
 
-.sp-card-aura::before,
 .sp-card-rim::before {
   content: '';
   position: absolute;
@@ -1867,25 +1882,22 @@ body.sidebar-collapsed .connection-dot { display: none; }
   background: conic-gradient(
     from 12deg,
     transparent 0deg,
-    #d8ff78 34deg,
-    rgba(216, 255, 120, .86) 72deg,
+    #e2ff8a 34deg,
+    #d8ff78 72deg,
     transparent 108deg,
     transparent 180deg,
-    #dfd3fe 214deg,
-    rgba(223, 211, 254, .86) 252deg,
+    #ebe3ff 214deg,
+    #dfd3fe 252deg,
     transparent 288deg,
     transparent 360deg
   );
   animation: spOrbitGlow 3.6s linear infinite;
-}
-
-.sp-card-rim::before {
-  opacity: .22;
+  opacity: .24;
   transition: opacity .45s ease;
 }
 
 .sp-profile-card.is-activated .sp-card-aura {
-  opacity: .84;
+  opacity: .88;
 }
 .sp-profile-card.is-activated .sp-card-rim::before {
   opacity: 1;

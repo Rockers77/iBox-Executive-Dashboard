@@ -15,28 +15,59 @@
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
 <body>
-  <!-- Temporary Landing Splash Screen while Google Sheets loads -->
-  <div class="splash-screen" id="splashScreen" role="status" aria-live="polite" aria-label="Loading data update">
-    <div class="splash-aurora" aria-hidden="true">
-      <div class="splash-glow"></div>
-      <div class="splash-flutes"></div>
-      <div class="splash-grain"></div>
-    </div>
+  <!-- Animated Welcome Splash Screen while Google Sheets loads -->
+  <div class="splash-screen" id="splashScreen" role="status" aria-live="polite" aria-label="Welcome, Fadlan!">
+    <div class="sp-stage">
+      <div class="sp-top-slot">
+        <h2 class="sp-top-heading" id="splashTopHeading" aria-hidden="true">Is this you?</h2>
+      </div>
 
-    <div class="splash-inner">
-      <div class="splash-hero">
-        <h1 class="splash-title">Future iBox<br><span class="splash-title-accent">Store Intelligence</span></h1>
-
-        <button type="button" class="splash-cta" id="splashCta" disabled>
-          <span id="splashCtaText">Loading data update</span>
-          <span class="splash-cta-circle" id="splashCtaCircle">
-            <span class="splash-spinner"></span>
-          </span>
-        </button>
-
-        <div class="splash-progress-track" aria-hidden="true">
-          <span id="splashProgressFill" style="width:14%"></span>
+      <div class="sp-center-slot" id="splashCenterStage">
+        <!-- Beat 1: Slatted Radial Glow + Circular Neon-Lime Apple Badge + Welcome, Fadlan! -->
+        <div class="sp-welcome-unit" id="splashWelcomeUnit">
+          <div class="sp-badge-wrap" id="splashBadgeWrap">
+            <div class="sp-slat-glow" id="splashSlatGlow" aria-hidden="true"></div>
+            <div class="sp-badge" id="splashBadge">
+              <svg class="sp-apple-logo" id="splashAppleGlyph" viewBox="0 0 384 512" aria-hidden="true">
+                <path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+              </svg>
+            </div>
+          </div>
+          <h1 class="sp-welcome-title" id="splashWelcomeTitle">Welcome, Fadlan!</h1>
         </div>
+
+        <!-- Beat 2 & 3: Double-Bordered Fadlan Card with Orbiting Dual Lime + Lavender Glow -->
+        <div class="sp-card-unit" id="splashCardUnit" aria-hidden="true">
+          <div class="sp-profile-card" id="splashProfileCard">
+            <div class="sp-card-aura" id="splashCardAura"></div>
+            <div class="sp-card-rim" id="splashCardRim"></div>
+            <div class="sp-card-surface">
+              <div class="sp-card-inner">
+                <div class="sp-avatar">
+                  <img id="splashFadlanPhoto" class="sp-avatar-img hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fadlan">
+                  <svg id="splashFadlanFallback" class="sp-avatar-svg" viewBox="0 0 96 96" aria-hidden="true">
+                    <circle cx="48" cy="36" r="16" fill="#1e1b24"/>
+                    <path d="M18 90c3-17 15-26 30-26s27 9 30 26" fill="#1e1b24"/>
+                  </svg>
+                </div>
+                <strong class="sp-card-name">Fadlan</strong>
+                <span class="sp-card-role">Store Leader &bull; iBox</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sp-bottom-slot" id="splashBottomZone">
+        <button type="button" class="sp-pill-btn" id="splashCta">
+          <span class="sp-pill-sweep" id="splashPillSweep" aria-hidden="true"></span>
+          <span class="sp-pill-label" id="splashCtaText">Let’s go!</span>
+        </button>
+        <span class="sp-sub-link" id="splashSubLink" aria-hidden="true">No, it’s not me</span>
+
+        <svg class="sp-cursor" id="splashCursor" viewBox="0 0 32 34" aria-hidden="true">
+          <path d="M5.5 3.8 L25.6 13.4 C27.2 14.2 27.0 16.5 25.3 17.0 L17.4 19.3 L20.4 25.4 C21.1 26.8 20.4 28.5 18.9 29.1 L16.9 29.9 C15.4 30.5 13.8 29.8 13.1 28.3 L10.2 22.3 L5.1 27.0 C3.8 28.2 1.7 27.3 1.7 25.5 L1.7 5.6 C1.7 3.9 3.9 3.0 5.5 3.8 Z" fill="#141414" stroke="#d8ff78" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
       </div>
     </div>
   </div>
@@ -3001,24 +3032,38 @@
     bindCalendarTooltip();
   }
 
-  /* ------------------------------------------------ Temporary Landing Splash */
-  const splash = { pct: 14, timer: null, dismissed: false };
-  function setSplashProgress(pct) {
-    splash.pct = Math.max(splash.pct, Math.min(100, Math.round(pct)));
-    if ($('splashProgressFill')) $('splashProgressFill').style.width = splash.pct + '%';
+  /* ------------------------------------------------ Animated Welcome Splash */
+  const splash = { animDone: false, dataDone: false, dismissed: false, tl: null };
+
+  function splitSplashText(el, text) {
+    if (!el) return [];
+    el.setAttribute('aria-label', text);
+    el.innerHTML = Array.from(text).map((ch) => (
+      '<span class="sp-char" aria-hidden="true">' + (ch === ' ' ? '&nbsp;' : escapeHtml(ch)) + '</span>'
+    )).join('');
+    return Array.from(el.querySelectorAll('.sp-char'));
   }
-  function startSplashTrickle() {
-    clearInterval(splash.timer);
-    splash.timer = setInterval(() => {
-      if (splash.dismissed || splash.pct >= 90) return;
-      const step = splash.pct < 45 ? 5 : (splash.pct < 75 ? 3 : 1);
-      setSplashProgress(splash.pct + step);
-    }, 380);
+
+  function hydrateSplashAvatar() {
+    const img = $('splashFadlanPhoto');
+    const fb = $('splashFadlanFallback');
+    if (!img) return;
+    let url = '';
+    try {
+      const map = JSON.parse(localStorage.getItem('ibox_bi_static_photos_v1') || '{}');
+      url = map.fadlan || '';
+    } catch (e) {}
+    if (url) {
+      img.onload = () => { img.classList.remove('hidden'); if (fb) fb.classList.add('hidden'); };
+      img.onerror = () => { img.classList.add('hidden'); if (fb) fb.classList.remove('hidden'); };
+      img.src = url;
+    }
   }
+
   function dismissSplash(delayMs) {
     if (splash.dismissed) return;
     splash.dismissed = true;
-    clearInterval(splash.timer);
+    if (splash.tl) { try { splash.tl.kill(); } catch (e) {} }
     const el = $('splashScreen');
     if (!el) return;
     setTimeout(() => {
@@ -3027,31 +3072,154 @@
     }, Math.max(0, delayMs || 0));
   }
 
+  function tryFinishSplash(delayMs) {
+    if (splash.animDone && splash.dataDone) {
+      dismissSplash(delayMs == null ? 140 : delayMs);
+    }
+  }
+
+  function runSplashAnimation() {
+    hydrateSplashAvatar();
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cta = $('splashCta');
+    if (!window.gsap || reduced) {
+      if (cta) cta.style.opacity = '1';
+      setTimeout(() => { splash.animDone = true; tryFinishSplash(120); }, 650);
+      return;
+    }
+
+    const welcomeEl = $('splashWelcomeTitle');
+    const topHeading = $('splashTopHeading');
+    const ctaText = $('splashCtaText');
+    const subLink = $('splashSubLink');
+    const card = $('splashProfileCard');
+    const welcomeChars = splitSplashText(welcomeEl, 'Welcome, Fadlan!');
+
+    gsap.set('#splashWelcomeUnit', { scale: 1.34, y: 18, opacity: 1 });
+    gsap.set(welcomeChars, { opacity: 0, y: 7, color: '#dcff7e' });
+    gsap.set('#splashBadge', { scale: 0.84, opacity: 0, rotateY: 0 });
+    gsap.set('#splashSlatGlow', { scale: 0.88, opacity: 0 });
+    gsap.set(cta, { opacity: 0, y: 22, scale: 1 });
+    gsap.set(subLink, { opacity: 0, y: 6 });
+    gsap.set(topHeading, { opacity: 0, y: 10 });
+    gsap.set('#splashCursor', { opacity: 0, x: 92, y: 76, scale: 1 });
+    gsap.set('#splashCardUnit', { opacity: 0 });
+    gsap.set(card, { rotateY: -88, scale: 0.88, y: 0 });
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        splash.animDone = true;
+        tryFinishSplash(160);
+      }
+    });
+    splash.tl = tl;
+
+    // Beat 1A (0.00s – 0.56s): Slatted glow + circular neon-lime Apple badge + neon-lime -> white text reveal
+    tl.to('#splashBadge', { scale: 1, opacity: 1, duration: 0.34, ease: 'back.out(1.6)' }, 0.00)
+      .to('#splashSlatGlow', { scale: 1, opacity: 1, duration: 0.44, ease: 'power2.out' }, 0.02)
+      .to('#splashAppleGlyph', { scaleX: 1.07, scaleY: 0.90, duration: 0.11, ease: 'power2.in' }, 0.18)
+      .to('#splashAppleGlyph', { scaleX: 1, scaleY: 1, duration: 0.22, ease: 'back.out(2.1)' }, 0.29)
+      .to(welcomeChars, { opacity: 1, y: 0, duration: 0.14, stagger: 0.026, ease: 'power2.out' }, 0.05)
+      .to(welcomeChars, { color: '#ffffff', duration: 0.24, stagger: 0.026, ease: 'power1.out' }, 0.13);
+
+    // Beat 1B (0.58s – 0.98s): Settle center stage & slide up pastel-lavender "Let's go!" pill
+    tl.to('#splashWelcomeUnit', { scale: 1, y: -12, duration: 0.44, ease: 'power3.inOut' }, 0.58)
+      .to(cta, { opacity: 1, y: 0, duration: 0.36, ease: 'power3.out' }, 0.68);
+
+    // Beat 1C (1.02s – 1.66s): Custom neon-lime cursor glides onto "Let's go!", sweeps neon-lime & clicks
+    tl.to('#splashCursor', { opacity: 1, x: 28, y: 8, duration: 0.34, ease: 'power3.out' }, 1.02)
+      .add(() => { if (cta) cta.classList.add('is-swept'); }, 1.32)
+      .to(['#splashCursor', cta], { scale: 0.95, duration: 0.10, ease: 'power2.in' }, 1.40)
+      .to(['#splashCursor', cta], { scale: 1, duration: 0.14, ease: 'power2.out' }, 1.50);
+
+    // Beat 2A (1.68s – 2.18s): Wave-lift exit + 3D Y-axis flip into "Is this you?" & Fadlan double-bordered card
+    tl.to(welcomeChars, {
+        y: -15,
+        opacity: 0,
+        duration: 0.20,
+        stagger: { each: 0.011, from: 'end' },
+        ease: 'power2.in'
+      }, 1.68)
+      .to('#splashSlatGlow', { opacity: 0, scale: 0.92, duration: 0.18, ease: 'power2.in' }, 1.70)
+      .to('#splashBadge', { rotateY: 88, scale: 0.84, opacity: 0, duration: 0.18, ease: 'power2.in' }, 1.72)
+      .set('#splashWelcomeUnit', { opacity: 0 }, 1.90)
+      .set('#splashCardUnit', { opacity: 1 }, 1.90)
+      .add(() => {
+        if (cta) cta.classList.remove('is-swept');
+        if (ctaText) ctaText.textContent = 'Yes, it’s me!';
+      }, 1.90)
+      .to(card, { rotateY: 0, scale: 1, duration: 0.32, ease: 'back.out(1.35)' }, 1.90)
+      .to(topHeading, { opacity: 1, y: 0, duration: 0.26, ease: 'power2.out' }, 1.94)
+      .to(subLink, { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 1.96)
+      .to('#splashCursor', { x: 66, y: 44, duration: 0.26, ease: 'power2.out' }, 1.94);
+
+    // Beat 2B (2.52s – 3.00s): Cursor glides up & clicks "Yes, it's me!" with neon-lime gradient sweep
+    tl.to('#splashCursor', { x: 26, y: 8, duration: 0.26, ease: 'power2.out' }, 2.52)
+      .add(() => { if (cta) cta.classList.add('is-swept'); }, 2.74)
+      .to(['#splashCursor', cta], { scale: 0.95, duration: 0.10, ease: 'power2.in' }, 2.80)
+      .to(['#splashCursor', cta], { scale: 1, duration: 0.14, ease: 'power2.out' }, 2.90);
+
+    // Beat 3 (3.04s – 4.10s): "Store mode activated..." + hero card scale-up & orbiting dual lime/lavender glow
+    tl.to([cta, subLink], { opacity: 0, y: 20, duration: 0.26, ease: 'power2.in' }, 3.04)
+      .to('#splashCursor', { opacity: 0, x: 76, y: 86, duration: 0.36, ease: 'power2.in' }, 3.06)
+      .add(() => {
+        if (card) card.classList.add('is-activated');
+        const actChars = splitSplashText(topHeading, 'Store mode activated...');
+        gsap.set(topHeading, { opacity: 1, y: 0 });
+        gsap.set(actChars, { opacity: 0, y: 5, color: '#dcff7e' });
+        gsap.to(actChars, { opacity: 1, y: 0, duration: 0.12, stagger: 0.017, ease: 'power2.out' });
+        gsap.to(actChars, { color: '#ffffff', duration: 0.22, stagger: 0.017, ease: 'power1.out', delay: 0.06 });
+      }, 3.08)
+      .to(card, { scale: 1.34, y: 6, duration: 0.48, ease: 'power3.out' }, 3.10)
+      .to({}, { duration: 0.56 }, 3.58);
+  }
+
   async function boot() {
     refreshIcons();
     bindEvents();
     setupSearch();
     updatePeriodControlVisibility();
-    if ($('splashCta')) $('splashCta').addEventListener('click', () => dismissSplash(0));
-    startSplashTrickle();
-    setSplashProgress(20);
+    runSplashAnimation();
+
+    if ($('splashCta')) {
+      $('splashCta').addEventListener('click', () => {
+        $('splashCta').classList.add('is-swept');
+        if (splash.dataDone) {
+          splash.animDone = true;
+          dismissSplash(120);
+        } else if (splash.tl) {
+          splash.tl.seek(3.04);
+        }
+      });
+    }
+
+    // Async avatar enrichment if Fadlan has a Drive photo in Staff/About sheet
+    serverCall('getAboutData').then((about) => {
+      if (about && about.ok && about.profile && about.profile.photoUrl) {
+        const img = $('splashFadlanPhoto'), fb = $('splashFadlanFallback');
+        if (img && img.classList.contains('hidden')) {
+          img.onload = () => { img.classList.remove('hidden'); if (fb) fb.classList.add('hidden'); };
+          img.src = about.profile.photoUrl;
+        }
+      }
+    }).catch(() => {});
+
     try {
       const config = await serverCall('getAppConfig');
       if (!config || !config.ok) throw new Error('Application configuration could not be loaded.');
       state.config = config;
       $('metricSelect').value = config.defaultMetric || 'Gross';
       state.filters = { metric: config.defaultMetric || 'Gross', periodMode: 'month' };
-      setSplashProgress(52);
       await loadDashboard(false);
-      setSplashProgress(100);
-      if ($('splashCtaCircle')) $('splashCtaCircle').innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
-      if ($('splashCta')) $('splashCta').disabled = false;
-      dismissSplash(320);
+      splash.dataDone = true;
+      tryFinishSplash(140);
     } catch (err) {
       showSourceError(err.message);
       $('sourceStatus').textContent = 'Connection error';
       $('connectionDot').classList.add('error');
       toast(err.message, 'error');
+      splash.animDone = true;
+      splash.dataDone = true;
       dismissSplash(220);
     }
     refreshIcons();

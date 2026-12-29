@@ -722,10 +722,11 @@ body.sidebar-collapsed .connection-dot { display: none; }
 .global-search-wrap { width: 310px; min-width: 0; }
 .global-search-wrap input { min-width: 0; flex: 1 1 auto; }
 .global-search-wrap input::placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.metric-select-wrap { display: grid; gap: 3px; align-items: center; color: #98939f; font-size: 11px; }
-.metric-select-wrap > span { display: flex; align-items: center; gap: 5px; }
-.metric-info { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid rgba(198,166,240,.58); border-radius: 50%; color: #d8c5f4; font: 700 11px/1 Manrope,sans-serif; cursor: help; vertical-align: middle; outline-offset: 2px; }
-.metric-info:hover,.metric-info:focus { background: rgba(198,166,240,.16); color: #fff; }
+.metric-select-wrap { display: inline-flex; align-items: center; }
+.toolbar-controls .field-compact,
+.toolbar-controls .select-compact,
+.toolbar-controls .btn-small { height: 37px; min-height: 37px; border-radius: 10px; }
+.toolbar-controls .select-compact { padding: 0 32px 0 13px; font-weight: 500; }
 
 /* Desktop dashboard: avoid calendar stretching across two rows and give target monitoring room for pace details. */
 .dashboard-main-layout { align-items: stretch; }

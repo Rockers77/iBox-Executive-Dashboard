@@ -1967,9 +1967,9 @@
       image.src = p.photoUrl; image.classList.remove('hidden'); placeholder.classList.add('hidden');
       image.onerror = function() { image.classList.add('hidden'); placeholder.classList.remove('hidden'); };
     } else {
-      image.removeAttribute('src'); image.classList.add('hidden'); placeholder.classList.remove('hidden');
+      image.classList.add('hidden'); placeholder.classList.remove('hidden');
       const placeholderText = placeholder.querySelector('span');
-      if (placeholderText) placeholderText.textContent = p.photoNote || 'Profile photo belum ditambahkan';
+      if (placeholderText) placeholderText.textContent = 'Belum ada foto';
     }
     $('serviceTimeline').innerHTML = (p.history || []).map((h,i) => '<div class="service-item"><strong>' + escapeHtml(h.period) + '</strong><span>' + escapeHtml(h.role) + '</span></div>').join('');
     refreshIcons();
@@ -2091,6 +2091,7 @@
       $('unavailableReason').textContent = item ? item.reason : 'This feature does not have an active source.';
     }
     document.body.classList.remove('sidebar-open');
+    window.scrollTo(0, 0);
     if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.fromTo('.page.active', { opacity: 0, y: 7 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out' });
     if (page === 'dashboard') loadDashboard(false);
     if (page === 'executive') state.dashboard ? renderSummary(state.dashboard) : loadDashboard(false);

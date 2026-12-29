@@ -1,15 +1,45 @@
 <section class="page" id="page-stock" data-page-section="stock">
-  <div class="page-heading"><div><div class="eyebrow">OPERATIONS / INVENTORY MONITORING</div><h1>Stock <span class="heading-accent">monitoring.</span></h1><p>Pantau ketersediaan iPhone, iPad, MacBook, dan Apple Watch berdasarkan Stock sheet.</p></div><div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Source connected</span></div></div>
-  <div class="panel stock-toolbar"><div><div class="panel-kicker">STORE SELECTION</div><h2>Choose plant / store</h2></div><div class="table-tools"><select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select><div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Search material or brand…"></div></div></div>
+  <div class="page-heading">
+    <div><h1>Stock<span class="heading-accent">.</span></h1></div>
+    <div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Live</span></div>
+  </div>
+  <div class="panel stock-toolbar">
+    <h2>Store</h2>
+    <div class="table-tools">
+      <select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select>
+      <div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Cari produk / material…"></div>
+    </div>
+  </div>
   <div class="kpi-grid compact-kpis" id="stockKpis"></div>
   <div class="stock-quality-strip" id="stockQualityIndicators" aria-live="polite">
-    <div class="stock-quality-main"><span class="stock-quality-label">Sales matching quality</span><strong id="stockMatchedCount">—</strong><small id="stockQualityNote">Menunggu hasil pencocokan SKU.</small></div>
-    <div class="stock-unmatched-badge neutral" id="stockUnmatchedBadge"><i data-lucide="scan-search"></i><span><b id="stockUnmatchedCount">—</b> unmatched SKU</span></div>
+    <div class="stock-quality-main"><span class="stock-quality-label">SKU Match</span><strong id="stockMatchedCount">—</strong><small class="hidden" id="stockQualityNote"></small></div>
+    <div class="stock-unmatched-badge neutral" id="stockUnmatchedBadge"><i data-lucide="scan-search"></i><span><b id="stockUnmatchedCount">—</b> unmatched</span></div>
   </div>
-  <div class="dashboard-grid"><article class="panel span-5"><div class="panel-head"><div><div class="panel-kicker">STOCK BY PRODUCT CATEGORY</div><h2>Apple device distribution</h2></div></div><div id="stockBrandBars" class="horizontal-bars"></div></article><article class="panel span-7"><div class="panel-head"><div><div class="panel-kicker">STOCK SUMMARY</div><h2>Inventory snapshot</h2><p class="panel-subtitle" id="stockSummaryLabel">—</p></div></div><div class="stock-summary-note" id="stockSummaryNote"></div><div class="stock-alert-note" id="stockAlertNote"></div><div class="stock-top-sellers" id="stockTopSellers"></div></article></div>
+  <div class="dashboard-grid">
+    <article class="panel span-5">
+      <div class="panel-head"><h2>Kategori Apple</h2></div>
+      <div id="stockBrandBars" class="horizontal-bars"></div>
+    </article>
+    <article class="panel span-7">
+      <div class="panel-head"><div><h2>Ringkasan Inventory</h2><p class="panel-subtitle" id="stockSummaryLabel">—</p></div></div>
+      <div class="stock-summary-note" id="stockSummaryNote"></div>
+      <div class="stock-alert-note" id="stockAlertNote"></div>
+      <div class="stock-top-sellers" id="stockTopSellers"></div>
+    </article>
+  </div>
   <div class="dashboard-grid stock-focus-tables">
-    <article class="panel span-6 table-panel"><div class="panel-head"><div><div class="panel-kicker">LOW COVER ALERT</div><h2>Low DOS · ≤ 7 hari</h2><p class="panel-subtitle">SKU prioritas dari 30 baris yang sedang ditampilkan.</p></div></div><div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Stok</th><th>DOS</th></tr></thead><tbody id="lowDosTableBody"><tr><td colspan="3" class="table-empty">Menunggu data stok…</td></tr></tbody></table></div></article>
-    <article class="panel span-6 table-panel"><div class="panel-head"><div><div class="panel-kicker">AGING / SLOW MOVING</div><h2>Slow moving</h2><p class="panel-subtitle">SKU slow-moving dari 30 baris yang sedang ditampilkan.</p></div></div><div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Sales 30D</th><th>DOS</th></tr></thead><tbody id="slowMovingTableBody"><tr><td colspan="3" class="table-empty">Menunggu data stok…</td></tr></tbody></table></div></article>
+    <article class="panel span-6 table-panel">
+      <div class="panel-head"><h2>Low DOS ≤ 7 Hari</h2></div>
+      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Stok</th><th>DOS</th></tr></thead><tbody id="lowDosTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    </article>
+    <article class="panel span-6 table-panel">
+      <div class="panel-head"><h2>Slow Moving</h2></div>
+      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Sales 30D</th><th>DOS</th></tr></thead><tbody id="slowMovingTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    </article>
   </div>
-  <article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">APPLE DEVICE INVENTORY</div><h2>Stock detail</h2><p class="panel-subtitle">DOS = stok aktual ÷ rata-rata unit terjual per hari (30 hari)</p></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Category</th><th>Material</th><th>Description</th><th>Brand</th><th>Sales 30D</th><th>Avg Sales / Day</th><th>Unrestricted</th><th>Reserved</th><th>Actual Inventory</th><th>DOS</th><th>Alert / Aging</th><th>UOM</th></tr></thead><tbody id="stockTableBody"><tr><td colspan="12" class="table-empty">Loading stock…</td></tr></tbody></table></div><div class="table-footer"><span id="stockPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="stockPrev"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="stockNext"><i data-lucide="chevron-right"></i></button></div></div></article>
+  <article class="panel table-panel">
+    <div class="panel-head"><h2>Detail Stock</h2></div>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Kategori</th><th>Material</th><th>Deskripsi</th><th>Brand</th><th>Sales 30D</th><th>Avg/Hari</th><th>Unrestricted</th><th>Reserved</th><th>Aktual</th><th>DOS</th><th>Status</th><th>UOM</th></tr></thead><tbody id="stockTableBody"><tr><td colspan="12" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    <div class="table-footer"><span id="stockPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="stockPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="stockNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button></div></div>
+  </article>
 </section>

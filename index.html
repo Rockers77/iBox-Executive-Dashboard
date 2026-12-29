@@ -45,11 +45,10 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand-row">
         <div class="brand-mark">i</div>
-        <div class="brand-copy"><strong>iBox</strong><span>BUSINESS INTELLIGENCE</span></div>
+        <div class="brand-copy"><strong>iBox</strong><span>KENDARI BI</span></div>
         <button class="icon-btn sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button>
       </div>
 
-      <div class="workspace-label">WORKSPACE</div>
       <nav class="nav-list" aria-label="Main navigation">
         <button class="nav-item active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
         <button class="nav-item" data-page="executive"><i data-lucide="chart-no-axes-combined"></i><span>Performance</span></button>
@@ -58,31 +57,23 @@
         <button class="nav-item" data-page="payment"><i data-lucide="wallet-cards"></i><span>Payment</span></button>
       </nav>
 
-      <div class="workspace-label nav-separator">MANAGEMENT</div>
+      <div class="nav-divider" aria-hidden="true"></div>
       <nav class="nav-list" aria-label="Management navigation">
-        <button class="nav-item" data-page="stock"><i data-lucide="boxes"></i><span>Monitoring Stock</span></button>
-        <button class="nav-item" data-page="targets"><i data-lucide="target"></i><span>Target Management</span></button>
-        <button class="nav-item muted-nav" data-page="staff-management"><i data-lucide="user-round-cog"></i><span>Staff Management</span><i class="nav-lock" data-lucide="lock"></i></button>
-        <button class="nav-item muted-nav" data-page="data"><i data-lucide="database"></i><span>Data Management</span><i class="nav-lock" data-lucide="lock"></i></button>
-        <button class="nav-item muted-nav" data-page="settings"><i data-lucide="settings-2"></i><span>Settings</span><i class="nav-lock" data-lucide="lock"></i></button>
-      </nav>
-
-      <div class="workspace-label nav-separator">PROFILE</div>
-      <nav class="nav-list" aria-label="Profile navigation">
+        <button class="nav-item" data-page="stock"><i data-lucide="boxes"></i><span>Stock</span></button>
+        <button class="nav-item" data-page="targets"><i data-lucide="target"></i><span>Target</span></button>
         <button class="nav-item" data-page="about"><i data-lucide="user-round"></i><span>About</span></button>
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="source-card">
+        <a class="source-card" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener" title="Buka Google Sheets Dashboard 2">
           <div class="source-icon"><i data-lucide="file-spreadsheet"></i></div>
-          <div class="source-copy"><strong>Dashboard 2</strong><span id="sourceStatus">Checking source…</span></div>
+          <div class="source-copy"><strong>Dashboard 2</strong><span id="sourceStatus">Syncing…</span></div>
           <span class="connection-dot" id="connectionDot"></span>
-        </div>
-        <a class="source-link" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Open Google Sheets</a>
+        </a>
         <button class="sidebar-profile-card" id="profileChip" type="button" title="Buka Google Sheets Dashboard 2">
           <span class="profile-avatar">FD</span>
-          <span class="profile-text"><strong>Fadlan</strong><small>Store Leader · Kendari</small></span>
-          <i data-lucide="more-vertical"></i>
+          <span class="profile-text"><strong>Fadlan</strong><small>Store Leader</small></span>
+          <i data-lucide="arrow-up-right"></i>
         </button>
       </div>
     </aside>
@@ -94,33 +85,33 @@
           <div class="global-search-wrap">
             <i data-lucide="search"></i>
             <input id="globalSearch" type="search" placeholder="Cari staff, produk, transaksi…" aria-label="Cari staff, produk, transaksi" autocomplete="off">
-            <kbd>⌘ K</kbd>
+            <kbd>⌘K</kbd>
             <div class="search-results" id="searchResults"></div>
           </div>
-          <div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><strong id="breadcrumbCurrent">Dashboard</strong></div>
+          <span class="hidden" id="breadcrumbCurrent">Dashboard</span>
         </div>
         <div class="topbar-actions">
           <div class="utility-actions" aria-label="Dashboard utility actions">
-            <button class="btn btn-ghost btn-small utility-btn" id="copyClosingSummary" type="button" title="Salin ringkasan closing"><i data-lucide="copy"></i><span>Copy Closing</span></button>
-            <button class="btn btn-ghost btn-small utility-btn" id="exportDashboardPdf" type="button" title="Cetak atau simpan dashboard sebagai PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
-            <button class="btn btn-primary btn-small utility-btn" id="exportDashboardCsv" type="button" title="Export ringkasan dan grafik ke CSV"><i data-lucide="upload"></i><span>Export</span></button>
+            <button class="btn btn-ghost btn-small utility-btn" id="copyClosingSummary" type="button" title="Salin ringkasan closing"><i data-lucide="copy"></i><span>Closing</span></button>
+            <button class="btn btn-ghost btn-small utility-btn" id="exportDashboardPdf" type="button" title="Simpan sebagai PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
+            <button class="btn btn-primary btn-small utility-btn" id="exportDashboardCsv" type="button" title="Export CSV"><i data-lucide="upload"></i><span>Export</span></button>
           </div>
-          <button class="icon-btn refresh-btn" id="refreshButton" title="Refresh data"><i data-lucide="refresh-cw"></i></button>
+          <button class="icon-btn refresh-btn" id="refreshButton" title="Refresh live data"><i data-lucide="refresh-cw"></i></button>
         </div>
       </header>
 
       <div class="content-wrap">
         <div class="global-toolbar" id="globalToolbar">
-          <div class="toolbar-period"><i data-lucide="calendar-days"></i><span id="activePeriodLabel">Loading period…</span><span id="cutoffBadge" class="cutoff-badge hidden" aria-live="polite"></span></div>
+          <div class="toolbar-period"><i data-lucide="calendar-days"></i><span id="activePeriodLabel">Loading…</span><span id="cutoffBadge" class="cutoff-badge hidden" aria-live="polite"></span></div>
           <div class="toolbar-controls">
-            <label class="field-compact period-mode-field"><span>Period</span><select id="periodModeSelect"><option value="month">Month</option><option value="week">Week</option><option value="custom">Custom</option></select></label>
+            <label class="field-compact period-mode-field"><span>Mode</span><select id="periodModeSelect"><option value="month">Month</option><option value="week">Week</option><option value="custom">Custom</option></select></label>
             <label class="field-compact period-select-field" id="monthControl"><span>Month</span><select id="monthSelect"><option value="">Loading…</option></select></label>
             <label class="field-compact period-select-field hidden" id="weekControl"><span>Week</span><select id="weekSelect"><option value="">Loading…</option></select></label>
             <div class="custom-date-controls hidden" id="customDateControls">
               <label class="field-compact"><span>From</span><input type="date" id="filterFrom"></label>
               <label class="field-compact"><span>To</span><input type="date" id="filterTo"></label>
             </div>
-            <label class="metric-select-wrap"><span>Metric <i class="metric-info" tabindex="0" role="img" aria-label="Definisi Gross dan Net" title="Gross: nilai bruto dari kolom Gross pada Data Sales. Net: nilai bersih setelah potongan/retur sesuai definisi internal; kolom Net terpisah belum tersedia pada Data Sales, sehingga dashboard tidak mengarang perhitungannya.">i</i></span><select id="metricSelect" class="select-compact" aria-label="Sales metric"><option value="Gross">Gross</option><option value="SRP">SRP</option></select></label>
+            <label class="metric-select-wrap"><span>Metric</span><select id="metricSelect" class="select-compact" aria-label="Sales metric"><option value="Gross">Gross</option><option value="SRP">SRP</option></select></label>
             <button class="btn btn-primary btn-small" id="applyFilters"><i data-lucide="filter"></i> Apply</button>
             <button class="btn btn-ghost btn-small" id="resetFilters">Reset</button>
           </div>
@@ -129,9 +120,8 @@
         <section class="page active" id="page-dashboard" data-page-section="dashboard">
   <div class="page-heading dashboard-page-heading">
     <div>
-      <div class="eyebrow">OVERVIEW / STORE INTELLIGENCE</div>
-      <h1>Ringkasan <span class="heading-accent">Dashboard.</span></h1>
-      <p id="dashboardSubtitle">Omzet berjalan, target toko, kesehatan kategori, dan performa tim iBox Kendari.</p>
+      <h1>Dashboard<span class="heading-accent">.</span></h1>
+      <p class="hidden" id="dashboardSubtitle"></p>
     </div>
     <div class="heading-meta"><span class="live-pulse"></span><span>Live</span><small id="lastSync">—</small></div>
   </div>
@@ -150,10 +140,7 @@
   <div class="bento-row-2">
     <article class="panel bento-card bento-donut-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">SALES CONTRIBUTION</div>
-          <h2>Komposisi Kategori</h2>
-        </div>
+        <h2>Komposisi Kategori</h2>
         <button class="bento-pill-btn" data-go-page="executive" type="button">Detail <i data-lucide="chevron-right"></i></button>
       </div>
       <div class="bento-donut-body">
@@ -161,9 +148,9 @@
           <canvas id="categoryDonut"></canvas>
           <div class="bento-donut-center">
             <strong id="categoryDonutTotal">—</strong>
-            <span>Total Omzet</span>
+            <span>Omzet</span>
           </div>
-          <div class="chart-empty hidden" id="categoryChartEmpty">Tidak ada data kategori.</div>
+          <div class="chart-empty hidden" id="categoryChartEmpty">Tidak ada data.</div>
         </div>
         <div class="bento-donut-legend" id="categoryDonutLegend"></div>
       </div>
@@ -171,18 +158,15 @@
 
     <article class="panel bento-card bento-flow-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">TARGET &amp; RUN-RATE FLOW</div>
-          <h2>Progres Target Toko</h2>
-        </div>
+        <h2>Progres Target</h2>
         <span class="bento-sub-badge" id="targetMonthLabel">—</span>
       </div>
 
       <div class="bento-flow-stages" id="targetFlowStages">
-        <div class="flow-stage"><small>1. Target Toko</small><strong id="flowTargetVal">—</strong><span class="flow-pct">100%</span></div>
-        <div class="flow-stage"><small>2. Aktual MTD</small><strong id="flowActualVal">—</strong><span class="flow-pct" id="targetActualPercent">—</span></div>
-        <div class="flow-stage"><small>3. Est. Closing</small><strong id="flowEstVal">—</strong><span class="flow-pct" id="projectionPercent">—</span></div>
-        <div class="flow-stage"><small>4. Sisa Target</small><strong id="flowRemainVal">—</strong><span class="flow-pct" id="targetRemainingPercent">—</span></div>
+        <div class="flow-stage"><small>Target</small><strong id="flowTargetVal">—</strong><span class="flow-pct">100%</span></div>
+        <div class="flow-stage"><small>Aktual MTD</small><strong id="flowActualVal">—</strong><span class="flow-pct" id="targetActualPercent">—</span></div>
+        <div class="flow-stage"><small>Est. Closing</small><strong id="flowEstVal">—</strong><span class="flow-pct" id="projectionPercent">—</span></div>
+        <div class="flow-stage"><small>Sisa</small><strong id="flowRemainVal">—</strong><span class="flow-pct" id="targetRemainingPercent">—</span></div>
       </div>
 
       <div class="bento-stream-wrap" id="targetFlowVisual"></div>
@@ -193,7 +177,7 @@
       </div>
 
       <div class="bento-flow-footer">
-        <div id="targetPaceDetails" class="bento-pace-inline">Menghitung pace harian…</div>
+        <div id="targetPaceDetails" class="bento-pace-inline">—</div>
         <strong id="projectionAmount" class="bento-flow-total">—</strong>
       </div>
       <div class="hidden" id="projectionSegments"></div>
@@ -203,17 +187,14 @@
 
     <article class="panel bento-card bento-health-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">STORE HEALTH</div>
-          <h2>Achievement Toko</h2>
-        </div>
+        <h2>Achievement</h2>
         <button class="icon-btn subtle" data-go-page="targets" title="Lihat target"><i data-lucide="arrow-up-right"></i></button>
       </div>
       <div class="bento-hex-wrap" id="storeHealthHex">
         <div class="achievement-gauge hidden" id="achievementGauge"></div>
       </div>
       <div class="bento-health-list" id="storeHealthList"></div>
-      <div class="bento-health-foot" id="achievementMeta">Target: <strong>—</strong> · Sisa <strong>—</strong></div>
+      <div class="bento-health-foot" id="achievementMeta">Target <strong>—</strong> · Sisa <strong>—</strong></div>
       <span class="hidden" id="achievementMonthLabel"></span>
       <span class="hidden" id="dashboardAchievementValue"></span>
     </article>
@@ -223,43 +204,34 @@
   <div class="bento-row-3">
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">PRODUCT RANKING</div>
-          <h2>Top Produk</h2>
-        </div>
+        <h2>Top Produk</h2>
         <button class="bento-pill-btn" data-go-page="executive" type="button">Semua</button>
       </div>
-      <div class="bento-bar-list" id="dashboardTopProducts"><div class="empty-inline">Memuat produk…</div></div>
+      <div class="bento-bar-list" id="dashboardTopProducts"><div class="empty-inline">Memuat…</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">PAYMENT MIX</div>
-          <h2>Payment Breakdown</h2>
-        </div>
+        <h2>Payment</h2>
         <button class="bento-pill-btn" data-go-page="payment" type="button">Detail</button>
       </div>
-      <div class="bento-bubble-stage" id="dashboardPaymentBubbles"><div class="empty-inline">Memuat payment…</div></div>
+      <div class="bento-bubble-stage" id="dashboardPaymentBubbles"><div class="empty-inline">Memuat…</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">STORE SIGNALS</div>
-          <h2>Highlight Aktivitas</h2>
-        </div>
-        <button class="bento-pill-btn" data-go-page="executive" type="button">View all</button>
+        <h2>Highlight</h2>
+        <button class="bento-pill-btn" data-go-page="executive" type="button">Semua</button>
       </div>
-      <div class="bento-feed-list" id="dashboardRecentFeed"><div class="empty-inline">Memuat aktivitas…</div></div>
+      <div class="bento-feed-list" id="dashboardRecentFeed"><div class="empty-inline">Memuat…</div></div>
     </article>
 
     <article class="panel bento-card bento-insight-card" id="dashboardAiInsightCard">
       <div class="bento-insight-head">
         <span class="insight-sparkle"><i data-lucide="sparkles"></i></span>
-        <strong>Store Insight</strong>
+        <strong>Insight</strong>
       </div>
-      <p class="bento-insight-copy" id="dashboardAiInsightText">Menganalisis performa omzet, pace harian, dan kontribusi kategori toko…</p>
+      <p class="bento-insight-copy" id="dashboardAiInsightText">—</p>
       <div class="bento-insight-art" aria-hidden="true">
         <svg viewBox="0 0 120 120" fill="none">
           <defs>
@@ -273,7 +245,7 @@
           <ellipse cx="60" cy="60" rx="40" ry="26" transform="rotate(-32 60 60)" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="28 180" stroke-linecap="round"/>
         </svg>
       </div>
-      <button class="bento-insight-link" data-go-page="executive" type="button">Lihat analisis lengkap <i data-lucide="arrow-right"></i></button>
+      <button class="bento-insight-link" data-go-page="executive" type="button">Analisis lengkap <i data-lucide="arrow-right"></i></button>
     </article>
   </div>
 
@@ -282,34 +254,31 @@
     <article class="panel bento-card dashboard-daily">
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">SALES PERFORMANCE</div>
           <h2>Tren Omzet Harian</h2>
           <p class="panel-subtitle" id="revenuePeriodLabel">—</p>
         </div>
         <div class="panel-actions">
-          <span class="chart-purpose-tag trend">HARIAN</span>
           <span class="legend-dot lavender"></span>
-          <span class="legend-label" id="revenueMetricLabel">Gross sales</span>
+          <span class="legend-label" id="revenueMetricLabel">Gross</span>
         </div>
       </div>
       <div class="chart-summary-row">
-        <div><strong id="revenueTotal">—</strong><small>Omzet pada periode terpilih</small></div>
+        <div><strong id="revenueTotal">—</strong></div>
         <div class="change-pill" id="revenueChange">—</div>
       </div>
-      <div class="chart-area"><canvas id="dashboardDailyTrend" aria-label="Tren omzet harian"></canvas><div class="chart-empty hidden" id="revenueChartEmpty">Tidak ada data omzet pada periode ini.</div></div>
+      <div class="chart-area"><canvas id="dashboardDailyTrend" aria-label="Tren omzet harian"></canvas><div class="chart-empty hidden" id="revenueChartEmpty">Tidak ada data.</div></div>
     </article>
 
     <article class="panel bento-card dashboard-calendar">
       <div class="dashboard-calendar-head">
         <div>
-          <div class="panel-kicker">DAILY SALES INTENSITY</div>
-          <h2>Kalender Omzet Harian</h2>
+          <h2>Kalender Omzet</h2>
           <p class="panel-subtitle" id="calendarMonthLabel">—</p>
         </div>
         <span class="calendar-month-pill" id="calendarDataLabel">MTD</span>
       </div>
       <div class="dashboard-calendar-legend">
-        <span class="calendar-legend-item"><i class="calendar-legend-swatch"></i>Rp 0</span>
+        <span class="calendar-legend-item"><i class="calendar-legend-swatch"></i>0</span>
         <span class="calendar-legend-item"><i class="calendar-legend-swatch level-1"></i>Rendah</span>
         <span class="calendar-legend-item"><i class="calendar-legend-swatch level-2"></i>Sedang</span>
         <span class="calendar-legend-item"><i class="calendar-legend-swatch level-3"></i>Tinggi</span>
@@ -317,70 +286,61 @@
         <span class="calendar-legend-item"><i class="calendar-legend-swatch anomaly"></i>Anomali</span>
       </div>
       <div class="calendar-weekdays"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
-      <div class="calendar-grid" id="calendarGrid"><div class="empty-inline">Loading calendar…</div></div>
+      <div class="calendar-grid" id="calendarGrid"><div class="empty-inline">Memuat…</div></div>
       <div class="calendar-tooltip hidden" id="calendarTooltip" role="status" aria-live="polite"></div>
-      <div class="calendar-hint" id="calendarHint">Arahkan kursor ke tanggal untuk melihat detail omzet.</div>
+      <div class="hidden" id="calendarHint"></div>
       <div class="calendar-stat-grid">
-        <div class="calendar-stat"><strong id="calendarTransactions">—</strong><span>Struk POS</span></div>
-        <div class="calendar-stat"><strong id="calendarUnits">—</strong><span>Unit Terjual</span></div>
+        <div class="calendar-stat"><strong id="calendarTransactions">—</strong><span>Struk</span></div>
+        <div class="calendar-stat"><strong id="calendarUnits">—</strong><span>Unit</span></div>
         <div class="calendar-stat"><strong id="calendarAverage">—</strong><span>Avg Struk</span></div>
       </div>
     </article>
   </div>
 
-  <!-- ROW 5: Full-Width Team Performance & Risk Table -->
+  <!-- ROW 5: Full-Width Team Performance Table -->
   <article class="panel bento-card table-panel bento-risk-panel">
     <div class="panel-head">
-      <div>
-        <div class="panel-kicker">TEAM PERFORMANCE WATCH</div>
-        <h2>Performa Tim &amp; Pencapaian Target</h2>
-      </div>
-      <button class="bento-pill-btn" data-go-page="staff" type="button">View all</button>
+      <h2>Performa Tim</h2>
+      <button class="bento-pill-btn" data-go-page="staff" type="button">Semua</button>
     </div>
     <div class="table-scroll">
       <table class="data-table bento-risk-table">
         <thead>
           <tr>
-            <th>STAFF</th>
-            <th>SCORE / ACH</th>
-            <th>TREN HARIAN</th>
-            <th>STRUK POS</th>
-            <th>PROGRESS TARGET</th>
-            <th>OMZET</th>
-            <th>STATUS</th>
+            <th>Staff</th>
+            <th>Ach</th>
+            <th>Tren</th>
+            <th>Struk</th>
+            <th>Target</th>
+            <th>Omzet</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody id="dashboardStaffRiskBody">
-          <tr><td colspan="7" class="table-empty">Memuat performa tim…</td></tr>
+          <tr><td colspan="7" class="table-empty">Memuat…</td></tr>
         </tbody>
       </table>
     </div>
   </article>
 
-  <div class="source-note" id="dashboardSourceNote"><i data-lucide="info"></i><span>Data ditampilkan dari Dashboard 2 dan diperbarui sesuai periode yang dipilih.</span></div>
+  <div class="hidden" id="dashboardSourceNote"><span></span></div>
 </section>
         <section class="page" id="page-executive" data-page-section="executive">
   <div class="page-heading">
     <div>
-      <div class="eyebrow">ANALYTICS / BUSINESS INTELLIGENCE</div>
-      <h1>Store <span class="heading-accent">performance.</span></h1>
-      <p>Monitor MoM, WoW, monthly target, estimated closing, dan performa kategori toko.</p>
+      <h1>Performance<span class="heading-accent">.</span></h1>
     </div>
-    <div class="heading-meta"><span class="meta-label">Selected metric</span><strong id="summaryMetricLabel">Gross</strong></div>
+    <div class="heading-meta"><span class="meta-label">Metric</span><strong id="summaryMetricLabel">Gross</strong></div>
   </div>
 
-  <!-- ROW 1: 3-Column Veselty KPI Bento (Overview + Segmented Pills | Est Closing + 3 Bars | GAP + Ring) -->
+  <!-- ROW 1: 3-Column KPI Bento -->
   <div class="perf-row-1" id="summaryKpis"></div>
 
   <!-- ROW 2: Wide Analytics Trend (8fr) | Sales Performance Gauge Card (4fr) -->
   <div class="perf-row-2">
     <article class="panel bento-card perf-analytics-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">REVENUE ANALYTICS</div>
-          <h2>Tren Omzet Harian</h2>
-        </div>
-        <span class="chart-purpose-tag trend">HARIAN · ACTUAL VS TARGET</span>
+        <h2>Tren Omzet Harian</h2>
       </div>
       <div class="perf-analytics-strip">
         <div class="perf-strip-item">
@@ -396,39 +356,33 @@
       </div>
       <div class="chart-area perf-trend-area">
         <canvas id="summaryRevenueChart"></canvas>
-        <div class="chart-empty hidden" id="summaryRevenueEmpty">No data available.</div>
+        <div class="chart-empty hidden" id="summaryRevenueEmpty">Tidak ada data.</div>
       </div>
     </article>
 
     <article class="panel bento-card perf-gauge-card">
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">TARGET &amp; ESTIMATION</div>
-          <h2>Sales Performance</h2>
+          <h2>Target &amp; Estimasi</h2>
           <p class="panel-subtitle" id="performanceTargetMonth">—</p>
         </div>
       </div>
       <div class="perf-gauge-chart">
         <canvas id="performanceTargetChart"></canvas>
-        <div class="chart-empty hidden">No monthly target data.</div>
+        <div class="chart-empty hidden">Tidak ada data target.</div>
       </div>
-      <div class="target-progress-meta"><span>Actual MTD</span><strong id="performanceTargetActual">—</strong></div>
+      <div class="target-progress-meta"><span>Aktual MTD</span><strong id="performanceTargetActual">—</strong></div>
       <div class="target-progress-track"><div class="target-progress-fill" id="performanceTargetFill"></div></div>
       <div class="perf-target-mini-grid" id="performanceTargetMetrics"></div>
-      <p class="gap-definition-note">GAP proyeksi = estimasi closing − target (bukan GAP aktual MTD).</p>
-      <button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Lihat Target Management</span><i data-lucide="arrow-right"></i></button>
+      <button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Target Management</span><i data-lucide="arrow-right"></i></button>
     </article>
   </div>
 
-  <!-- ROW 3: Category Mix (4.5fr) | Top Products Featured + Table (7.5fr) -->
+  <!-- ROW 3: Category Mix | Top Products -->
   <div class="perf-row-3">
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">CATEGORY PERFORMANCE</div>
-          <h2>Kontribusi Kategori</h2>
-        </div>
-        <span class="chart-purpose-tag mix">SHARE</span>
+        <h2>Kontribusi Kategori</h2>
       </div>
       <div class="perf-cat-body">
         <div class="perf-cat-donut"><canvas id="summaryCategoryChart"></canvas></div>
@@ -438,11 +392,8 @@
 
     <article class="panel bento-card perf-products-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">PRODUCT PERFORMANCE</div>
-          <h2>Top Products</h2>
-        </div>
-        <button class="bento-pill-btn" type="button" data-go-page="stock">Cek Stock <i data-lucide="arrow-right"></i></button>
+        <h2>Top Products</h2>
+        <button class="bento-pill-btn" type="button" data-go-page="stock">Stock <i data-lucide="arrow-right"></i></button>
       </div>
       <div class="perf-products-layout">
         <div class="perf-top1-box" id="perfTopProductHero"></div>
@@ -451,38 +402,30 @@
     </article>
   </div>
 
-  <!-- ROW 4: MoM Comparison | 4-Week WoW Comparison | Staff Sales Ranking -->
+  <!-- ROW 4: MoM | 4-Week WoW | Staff Ranking -->
   <div class="perf-row-4">
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">MONTH OVER MONTH</div>
-          <h2>Monthly Comparison</h2>
-          <p class="panel-subtitle">Aktual solid + proyeksi putus-putus</p>
-        </div>
+        <h2>Monthly (MoM)</h2>
         <span class="change-pill" id="performanceMomChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">No monthly comparison data.</div></div>
+      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">4-WEEK COMPARISON</div>
-          <h2>4 Minggu Terakhir vs Sebelumnya</h2>
+          <h2>4 Minggu (WoW)</h2>
           <p class="panel-subtitle" id="performanceWowRange">—</p>
         </div>
         <span class="change-pill" id="performanceWowChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">No weekly comparison data.</div></div>
+      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">TEAM CONTRIBUTION</div>
-          <h2>Staff Sales Ranking</h2>
-        </div>
+        <h2>Staff Ranking</h2>
         <button class="bento-pill-btn" type="button" data-go-page="staff">Semua <i data-lucide="arrow-right"></i></button>
       </div>
       <div class="horizontal-bars" id="summaryStaffBars"></div>
@@ -493,36 +436,32 @@
         <section class="page" id="page-staff" data-page-section="staff">
   <div class="page-heading">
     <div>
-      <div class="eyebrow">PEOPLE / PERFORMANCE MONITORING</div>
-      <h1>Staff <span class="heading-accent">performance.</span></h1>
-      <p>Monitor pencapaian individu, kontribusi kategori, dan peringkat sales dalam satu tampilan.</p>
+      <h1>Staff<span class="heading-accent">.</span></h1>
     </div>
-    <div class="heading-meta"><span class="meta-label">Team members in data</span><strong id="staffCountLabel">—</strong></div>
+    <div class="heading-meta"><strong id="staffCountLabel">—</strong></div>
   </div>
 
   <div class="staff-page-toolbar">
     <div class="staff-view-toggle" role="group" aria-label="Staff view mode">
-      <button type="button" class="staff-view-btn active" data-staff-view="profile"><i data-lucide="user-round"></i> Profile View</button>
-      <button type="button" class="staff-view-btn" data-staff-view="leaderboard"><i data-lucide="trophy"></i> Leaderboard View</button>
+      <button type="button" class="staff-view-btn active" data-staff-view="profile"><i data-lucide="user-round"></i> Profile</button>
+      <button type="button" class="staff-view-btn" data-staff-view="leaderboard"><i data-lucide="trophy"></i> Leaderboard</button>
     </div>
-    <div class="staff-toolbar-right"><label class="field-compact staff-category-filter"><span>Ranking kategori</span><select id="staffCategoryFilter"><option value="">Semua kategori</option></select></label><div class="staff-period-note" id="staffPeriodLabel">—</div></div>
+    <div class="staff-toolbar-right"><label class="field-compact staff-category-filter"><span>Kategori</span><select id="staffCategoryFilter"><option value="">Semua</option></select></label><div class="staff-period-note" id="staffPeriodLabel">—</div></div>
   </div>
 
-  <div class="staff-note"><i data-lucide="info"></i><span>Data staff mengikuti sheet Staff, sementara pencapaian dan kontribusi diambil dari Data Sales serta Breakdown. Foto dapat diunggah langsung dari halaman ini dan disimpan ke Google Drive.</span></div>
-  <div class="staff-reconciliation" id="staffReconciliation">Memeriksa kesesuaian total omzet staff dan toko…</div>
-  <div class="staff-status-legend"><strong>Legenda status:</strong><span class="legend-status positive">Target tercapai</span><span class="legend-status ontrack">On track</span><span class="legend-status above">Di atas rata-rata</span><span class="legend-status near">Dekat rata-rata</span><span class="legend-status push">Perlu dorongan</span><span class="legend-status critical">Kritis</span><span class="legend-status neutral">Belum ada sales/target</span></div>
+  <div class="staff-reconciliation hidden" id="staffReconciliation"></div>
 
   <section id="staffProfileView" class="staff-view-panel">
-    <div id="staffProfileContent" class="panel loading-panel">Loading staff performance…</div>
+    <div id="staffProfileContent" class="panel loading-panel">Memuat…</div>
   </section>
 
   <section id="staffLeaderboardView" class="staff-view-panel hidden">
     <article class="panel staff-leaderboard-panel">
       <div class="staff-leaderboard-toolbar">
-        <div><div class="panel-kicker">SALES PERSON RANKING</div><h2>Leaderboard Pencapaian Sales Person</h2><p class="panel-subtitle">Pilih tahun, minggu, dan basis ranking sesuai kebutuhan monitoring. Klik nama staff untuk membuka Profile View.</p></div>
+        <h2>Leaderboard</h2>
         <div class="staff-basis-toggle" role="group" aria-label="Ranking basis">
-          <button type="button" class="staff-basis-btn active" data-staff-basis="unit">Basis Unit (Device)</button>
-          <button type="button" class="staff-basis-btn" data-staff-basis="struk">Basis Struk (POS)</button>
+          <button type="button" class="staff-basis-btn active" data-staff-basis="unit">Unit</button>
+          <button type="button" class="staff-basis-btn" data-staff-basis="struk">Struk</button>
         </div>
       </div>
       <div class="staff-week-bar" id="staffLeaderboardPeriodBar">
@@ -531,14 +470,14 @@
           <div class="staff-year-toggle" id="staffLeaderboardYearToggle" role="group" aria-label="Pilih tahun leaderboard"></div>
         </div>
         <div class="staff-week-group">
-          <span class="staff-week-bar-label">Urutan per Week</span>
+          <span class="staff-week-bar-label">Week</span>
           <div class="staff-week-toggle" id="staffLeaderboardWeekToggle" role="group" aria-label="Pilih minggu leaderboard"></div>
         </div>
       </div>
       <div class="table-scroll staff-leaderboard-scroll">
         <table class="data-table staff-leaderboard-table">
-          <thead><tr><th>#</th><th>Nama Sales</th><th>Sales</th><th>Rata-rata Tim</th><th>vs Tim</th><th>Target</th><th>Ach %</th><th>Estimasi</th><th>Basket Size</th><th>Struk</th><th>Unit</th><th>Tren Harian</th><th>Status</th></tr></thead>
-          <tbody id="staffLeaderboardBody"><tr><td colspan="13" class="table-empty">Loading leaderboard…</td></tr></tbody>
+          <thead><tr><th>#</th><th>Staff</th><th>Sales</th><th>Avg Tim</th><th>vs Tim</th><th>Target</th><th>Ach</th><th>Estimasi</th><th>Basket</th><th>Struk</th><th>Unit</th><th>Tren</th><th>Status</th></tr></thead>
+          <tbody id="staffLeaderboardBody"><tr><td colspan="13" class="table-empty">Memuat…</td></tr></tbody>
         </table>
       </div>
       <div class="staff-leaderboard-foot" id="staffLeaderboardFoot">—</div>
@@ -548,63 +487,168 @@
 </section>
 
         <section class="page" id="page-breakdown" data-page-section="breakdown">
-  <div class="page-heading"><div><div class="eyebrow">PEOPLE / KPI DETAIL</div><h1>Individual <span class="heading-accent">breakdown.</span></h1><p id="breakdownSubtitle">Executive Individual KPI Breakdown, Run-Rate Estimation &amp; Focus Coaching</p></div><div class="heading-meta"><span class="meta-label">Staff in breakdown</span><strong id="breakdownStaffCount">—</strong></div></div>
-  <div class="panel breakdown-selector-panel"><div><div class="panel-kicker">SELECT STAFF</div><h2 id="breakdownSheetTitle">—</h2></div><select id="breakdownStaffSelect" class="select-dark" aria-label="Select staff"><option value="">Choose staff</option></select></div>
-  <div id="breakdownContent"><div class="empty-state"><i data-lucide="list-filter"></i><h3>Choose a staff member</h3><p>Select one of the names above to inspect the KPI breakdown stored in the source sheet.</p></div></div>
+  <div class="page-heading">
+    <div><h1>Breakdown<span class="heading-accent">.</span></h1><p class="hidden" id="breakdownSubtitle"></p></div>
+    <div class="heading-meta"><strong id="breakdownStaffCount">—</strong></div>
+  </div>
+  <div class="panel breakdown-selector-panel">
+    <h2 id="breakdownSheetTitle">Pilih Staff</h2>
+    <select id="breakdownStaffSelect" class="select-dark" aria-label="Pilih staff"><option value="">Pilih staff</option></select>
+  </div>
+  <div id="breakdownContent"><div class="empty-state"><i data-lucide="list-filter"></i><h3>Pilih staff</h3></div></div>
 </section>
 
         <section class="page" id="page-payment" data-page-section="payment">
-  <div class="page-heading"><div><div class="eyebrow">FINANCE / PAYMENT MONITORING</div><h1>Payment <span class="heading-accent">overview.</span></h1><p>Monitor payment method, Type 2, dan performa financing berdasarkan Data Payment.</p></div><div class="heading-meta"><span class="live-pulse"></span><span>Source connected</span></div></div>
-  <div class="panel payment-filter-panel"><div><div class="panel-kicker">PAYMENT FILTER</div><h2>Payment type selection</h2><p class="panel-subtitle">Filter PAYMENT dan TYPE 2 dapat digunakan bersamaan.</p></div><div class="payment-filter-controls"><label class="field-compact"><span>Payment</span><select id="paymentMethodFilter"><option value="">All methods</option></select></label><label class="field-compact"><span>Type 2</span><select id="paymentTypeFilter"><option value="">All Type 2</option></select></label></div></div>
+  <div class="page-heading">
+    <div><h1>Payment<span class="heading-accent">.</span></h1></div>
+    <div class="heading-meta"><span class="live-pulse"></span><span>Live</span></div>
+  </div>
+  <div class="panel payment-filter-panel">
+    <h2>Filter</h2>
+    <div class="payment-filter-controls">
+      <label class="field-compact"><span>Payment</span><select id="paymentMethodFilter"><option value="">Semua</option></select></label>
+      <label class="field-compact"><span>Type 2</span><select id="paymentTypeFilter"><option value="">Semua</option></select></label>
+    </div>
+  </div>
   <div class="kpi-grid compact-kpis" id="paymentKpis"></div>
   <div class="dashboard-grid">
-    <article class="panel span-5 payment-distribution-panel"><div class="panel-head"><div><div class="panel-kicker">PAYMENT DISTRIBUTION</div><h2>Methods by amount</h2><p class="panel-subtitle">Komposisi nominal berdasarkan metode pembayaran.</p><span class="chart-purpose-tag mix">KOMPOSISI · NOMINAL</span></div></div><div class="chart-area chart-donut"><canvas id="paymentPageDonut"></canvas><div class="chart-empty hidden">No payment distribution.</div></div><div class="mini-legend vertical-legend" id="paymentPageLegend"></div></article>
-    <article class="panel span-7 payment-trend-panel"><div class="panel-head"><div><div class="panel-kicker">PAYMENT ACTIVITY</div><h2>Daily payment trend</h2><span class="chart-purpose-tag trend">TREN WAKTU · HARIAN</span><p class="panel-subtitle">Amount recorded per transaction date and selected filters</p></div></div><div class="chart-area chart-large"><canvas id="paymentTrendChart"></canvas><div class="chart-empty hidden">No payment activity.</div></div></article>
+    <article class="panel span-5 payment-distribution-panel">
+      <div class="panel-head"><h2>Komposisi Metode</h2></div>
+      <div class="chart-area chart-donut"><canvas id="paymentPageDonut"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="mini-legend vertical-legend" id="paymentPageLegend"></div>
+    </article>
+    <article class="panel span-7 payment-trend-panel">
+      <div class="panel-head"><h2>Tren Harian</h2></div>
+      <div class="chart-area chart-large"><canvas id="paymentTrendChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+    </article>
   </div>
   <div class="dashboard-grid payment-mix-trend-section">
-    <article class="panel span-12"><div class="panel-head"><div><div class="panel-kicker">CREDIT / LEASING SHARE</div><h2>Tren porsi kredit</h2><p class="panel-subtitle">Porsi nominal transaksi kredit/leasing terhadap total payment harian</p></div></div><div class="chart-area chart-medium"><canvas id="paymentFinancingShareChart"></canvas><div class="chart-empty hidden">Belum ada data kredit/leasing untuk menghitung porsi harian.</div></div></article>
+    <article class="panel span-12">
+      <div class="panel-head"><h2>Porsi Kredit &amp; Financing</h2></div>
+      <div class="chart-area chart-medium"><canvas id="paymentFinancingShareChart"></canvas><div class="chart-empty hidden">Belum ada data.</div></div>
+    </article>
   </div>
   <div class="dashboard-grid financing-section">
-    <article class="panel span-12"><div class="panel-head"><div><div class="panel-kicker">FINANCING PERFORMANCE</div><h2>Financing Share &amp; Revenue</h2><p class="panel-subtitle">Share dan revenue masing-masing provider financing berdasarkan transaksi MTD</p></div><span class="status-pill neutral" id="financingPeriodLabel">—</span></div><div class="kpi-grid compact-kpis financing-kpis" id="financingKpis"></div><div class="financing-donut-layout"><div class="financing-donut-wrap"><canvas id="financingDonut" aria-label="Financing share per provider"></canvas><div class="financing-donut-center"><strong id="financingDonutTotal">—</strong><span>Total Revenue Financing</span></div></div><div class="financing-share-legend" id="financingDonutLegend"><div class="loading-panel">Loading financing comparison…</div></div></div><div class="financing-insights" id="financingInsights"></div><p class="panel-subtitle financing-gap-note" id="financingGapNote"></p></article>
+    <article class="panel span-12">
+      <div class="panel-head"><h2>Financing</h2><span class="status-pill neutral" id="financingPeriodLabel">—</span></div>
+      <div class="kpi-grid compact-kpis financing-kpis" id="financingKpis"></div>
+      <div class="financing-donut-layout">
+        <div class="financing-donut-wrap">
+          <canvas id="financingDonut" aria-label="Financing share per provider"></canvas>
+          <div class="financing-donut-center"><strong id="financingDonutTotal">—</strong><span>Total Financing</span></div>
+        </div>
+        <div class="financing-share-legend" id="financingDonutLegend"><div class="loading-panel">Memuat…</div></div>
+      </div>
+      <div class="financing-insights" id="financingInsights"></div>
+      <p class="hidden" id="financingGapNote"></p>
+    </article>
   </div>
   <div class="dashboard-grid">
-    <article class="panel span-12 table-panel"><div class="panel-head table-panel-head"><div><div class="panel-kicker">TRANSACTION LOG</div><h2>Payment transactions</h2><p class="panel-subtitle" id="paymentTableMeta">—</p></div><div class="table-tools"><div class="table-search"><i data-lucide="search"></i><input type="search" id="paymentSearch" placeholder="Search payment…"></div><button class="btn btn-ghost btn-small" id="exportPayment"><i data-lucide="download"></i> Export CSV</button></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Order / POS</th><th>Payment</th><th>Type 2</th><th>Bank / Issuer</th><th>Amount</th></tr></thead><tbody id="paymentTableBody"><tr><td colspan="6" class="table-empty">Loading transactions…</td></tr></tbody></table></div><div class="table-footer"><span id="paymentPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="paymentPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="paymentNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button></div></div></article>
+    <article class="panel span-12 table-panel">
+      <div class="panel-head table-panel-head">
+        <div><h2>Transaksi</h2><p class="panel-subtitle" id="paymentTableMeta">—</p></div>
+        <div class="table-tools">
+          <div class="table-search"><i data-lucide="search"></i><input type="search" id="paymentSearch" placeholder="Cari transaksi…"></div>
+          <button class="btn btn-ghost btn-small" id="exportPayment"><i data-lucide="download"></i> CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Tanggal</th><th>POS</th><th>Payment</th><th>Type 2</th><th>Bank / Issuer</th><th>Nominal</th></tr></thead>
+          <tbody id="paymentTableBody"><tr><td colspan="6" class="table-empty">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="paymentPaginationLabel">—</span>
+        <div class="pagination-controls">
+          <button class="icon-btn subtle" id="paymentPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button>
+          <button class="icon-btn subtle" id="paymentNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+    </article>
   </div>
 </section>
 
         <section class="page" id="page-stock" data-page-section="stock">
-  <div class="page-heading"><div><div class="eyebrow">OPERATIONS / INVENTORY MONITORING</div><h1>Stock <span class="heading-accent">monitoring.</span></h1><p>Pantau ketersediaan iPhone, iPad, MacBook, dan Apple Watch berdasarkan Stock sheet.</p></div><div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Source connected</span></div></div>
-  <div class="panel stock-toolbar"><div><div class="panel-kicker">STORE SELECTION</div><h2>Choose plant / store</h2></div><div class="table-tools"><select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select><div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Search material or brand…"></div></div></div>
+  <div class="page-heading">
+    <div><h1>Stock<span class="heading-accent">.</span></h1></div>
+    <div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Live</span></div>
+  </div>
+  <div class="panel stock-toolbar">
+    <h2>Store</h2>
+    <div class="table-tools">
+      <select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select>
+      <div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Cari produk / material…"></div>
+    </div>
+  </div>
   <div class="kpi-grid compact-kpis" id="stockKpis"></div>
   <div class="stock-quality-strip" id="stockQualityIndicators" aria-live="polite">
-    <div class="stock-quality-main"><span class="stock-quality-label">Sales matching quality</span><strong id="stockMatchedCount">—</strong><small id="stockQualityNote">Menunggu hasil pencocokan SKU.</small></div>
-    <div class="stock-unmatched-badge neutral" id="stockUnmatchedBadge"><i data-lucide="scan-search"></i><span><b id="stockUnmatchedCount">—</b> unmatched SKU</span></div>
+    <div class="stock-quality-main"><span class="stock-quality-label">SKU Match</span><strong id="stockMatchedCount">—</strong><small class="hidden" id="stockQualityNote"></small></div>
+    <div class="stock-unmatched-badge neutral" id="stockUnmatchedBadge"><i data-lucide="scan-search"></i><span><b id="stockUnmatchedCount">—</b> unmatched</span></div>
   </div>
-  <div class="dashboard-grid"><article class="panel span-5"><div class="panel-head"><div><div class="panel-kicker">STOCK BY PRODUCT CATEGORY</div><h2>Apple device distribution</h2></div></div><div id="stockBrandBars" class="horizontal-bars"></div></article><article class="panel span-7"><div class="panel-head"><div><div class="panel-kicker">STOCK SUMMARY</div><h2>Inventory snapshot</h2><p class="panel-subtitle" id="stockSummaryLabel">—</p></div></div><div class="stock-summary-note" id="stockSummaryNote"></div><div class="stock-alert-note" id="stockAlertNote"></div><div class="stock-top-sellers" id="stockTopSellers"></div></article></div>
+  <div class="dashboard-grid">
+    <article class="panel span-5">
+      <div class="panel-head"><h2>Kategori Apple</h2></div>
+      <div id="stockBrandBars" class="horizontal-bars"></div>
+    </article>
+    <article class="panel span-7">
+      <div class="panel-head"><div><h2>Ringkasan Inventory</h2><p class="panel-subtitle" id="stockSummaryLabel">—</p></div></div>
+      <div class="stock-summary-note" id="stockSummaryNote"></div>
+      <div class="stock-alert-note" id="stockAlertNote"></div>
+      <div class="stock-top-sellers" id="stockTopSellers"></div>
+    </article>
+  </div>
   <div class="dashboard-grid stock-focus-tables">
-    <article class="panel span-6 table-panel"><div class="panel-head"><div><div class="panel-kicker">LOW COVER ALERT</div><h2>Low DOS · ≤ 7 hari</h2><p class="panel-subtitle">SKU prioritas dari 30 baris yang sedang ditampilkan.</p></div></div><div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Stok</th><th>DOS</th></tr></thead><tbody id="lowDosTableBody"><tr><td colspan="3" class="table-empty">Menunggu data stok…</td></tr></tbody></table></div></article>
-    <article class="panel span-6 table-panel"><div class="panel-head"><div><div class="panel-kicker">AGING / SLOW MOVING</div><h2>Slow moving</h2><p class="panel-subtitle">SKU slow-moving dari 30 baris yang sedang ditampilkan.</p></div></div><div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Sales 30D</th><th>DOS</th></tr></thead><tbody id="slowMovingTableBody"><tr><td colspan="3" class="table-empty">Menunggu data stok…</td></tr></tbody></table></div></article>
+    <article class="panel span-6 table-panel">
+      <div class="panel-head"><h2>Low DOS ≤ 7 Hari</h2></div>
+      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Stok</th><th>DOS</th></tr></thead><tbody id="lowDosTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    </article>
+    <article class="panel span-6 table-panel">
+      <div class="panel-head"><h2>Slow Moving</h2></div>
+      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Sales 30D</th><th>DOS</th></tr></thead><tbody id="slowMovingTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    </article>
   </div>
-  <article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">APPLE DEVICE INVENTORY</div><h2>Stock detail</h2><p class="panel-subtitle">DOS = stok aktual ÷ rata-rata unit terjual per hari (30 hari)</p></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Category</th><th>Material</th><th>Description</th><th>Brand</th><th>Sales 30D</th><th>Avg Sales / Day</th><th>Unrestricted</th><th>Reserved</th><th>Actual Inventory</th><th>DOS</th><th>Alert / Aging</th><th>UOM</th></tr></thead><tbody id="stockTableBody"><tr><td colspan="12" class="table-empty">Loading stock…</td></tr></tbody></table></div><div class="table-footer"><span id="stockPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="stockPrev"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="stockNext"><i data-lucide="chevron-right"></i></button></div></div></article>
+  <article class="panel table-panel">
+    <div class="panel-head"><h2>Detail Stock</h2></div>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Kategori</th><th>Material</th><th>Deskripsi</th><th>Brand</th><th>Sales 30D</th><th>Avg/Hari</th><th>Unrestricted</th><th>Reserved</th><th>Aktual</th><th>DOS</th><th>Status</th><th>UOM</th></tr></thead><tbody id="stockTableBody"><tr><td colspan="12" class="table-empty">Memuat…</td></tr></tbody></table></div>
+    <div class="table-footer"><span id="stockPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="stockPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="stockNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button></div></div>
+  </article>
 </section>
 
         <section class="page" id="page-targets" data-page-section="targets">
-  <div class="page-heading"><div><div class="eyebrow">MANAGEMENT / STORE TARGET</div><h1>Target <span class="heading-accent">management.</span></h1><p>Store and staff target reference from the Target sheet.</p></div><div class="heading-meta"><span class="live-pulse"></span><span>Source connected</span></div></div>
+  <div class="page-heading">
+    <div><h1>Target<span class="heading-accent">.</span></h1></div>
+    <div class="heading-meta"><span class="live-pulse"></span><span>Live</span></div>
+  </div>
   <div class="kpi-grid compact-kpis" id="targetKpis"></div>
-  <div class="source-note target-source-note"><i data-lucide="info"></i><span id="targetSourceNote">Target data note.</span></div>
-  <div class="dashboard-grid"><article class="panel span-7"><div class="panel-head"><div><div class="panel-kicker">STORE TARGET BY CATEGORY</div><h2>Target allocation</h2></div></div><div class="horizontal-bars" id="targetCategoryBars"></div></article><article class="panel span-5"><div class="panel-head"><div><div class="panel-kicker">TARGET OVERVIEW</div><h2>Target structure</h2></div></div><div class="target-summary-detail" id="targetSummaryDetail"></div></article></div>
-  <article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">STAFF TARGET</div><h2>Individual target allocation</h2></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Staff</th><th>Overall</th><th>Boltech</th><th>Medpoin</th><th>Telkomsel</th><th>Indosat</th><th>XL</th><th>Macbook</th><th>iPad</th><th>iPhone</th><th>Watch</th><th>Accessories</th></tr></thead><tbody id="targetStaffTableBody"><tr><td colspan="12" class="table-empty">Loading target allocation…</td></tr></tbody></table></div></article>
+  <div class="hidden"><span id="targetSourceNote"></span></div>
+  <div class="dashboard-grid">
+    <article class="panel span-7"><div class="panel-head"><h2>Alokasi Kategori</h2></div><div class="horizontal-bars" id="targetCategoryBars"></div></article>
+    <article class="panel span-5"><div class="panel-head"><h2>Ringkasan Target</h2></div><div class="target-summary-detail" id="targetSummaryDetail"></div></article>
+  </div>
+  <article class="panel table-panel">
+    <div class="panel-head"><h2>Target Staff</h2></div>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Staff</th><th>Overall</th><th>Boltech</th><th>Medpoin</th><th>Telkomsel</th><th>Indosat</th><th>XL</th><th>Macbook</th><th>iPad</th><th>iPhone</th><th>Watch</th><th>Accessories</th></tr></thead><tbody id="targetStaffTableBody"><tr><td colspan="12" class="table-empty">Memuat…</td></tr></tbody></table></div>
+  </article>
 </section>
 
         <section class="page" id="page-about" data-page-section="about">
-  <div class="page-heading"><div><div class="eyebrow">PROFILE / STORE LEADERSHIP</div><h1>About <span class="heading-accent">me.</span></h1><p>Personal profile and professional journey.</p></div></div>
-  <article class="panel about-hero"><div class="about-photo-toggle"><span>Profile photo</span><label class="switch"><input type="checkbox" id="aboutPhotoToggle" checked><span class="switch-slider"></span></label><strong id="aboutPhotoToggleLabel">Show</strong></div><div class="about-photo-wrap" id="aboutPhotoWrap"><img id="aboutProfilePhoto" class="about-profile-photo hidden" alt="Fadlan profile photo"><div class="about-photo-placeholder" id="aboutPhotoPlaceholder"><i data-lucide="user-round"></i><span>Profile photo belum ditambahkan</span></div></div><div class="about-name-block"><div class="eyebrow">STORE LEADER</div><h2 id="aboutName">Fadlan</h2><p id="aboutRole">Store Leader</p></div><div class="about-quote" id="aboutQuote">“Berani berbeda, konsisten berkarya”</div></article>
-  <article class="panel about-history-panel"><div class="panel-head"><div><div class="panel-kicker">CAREER JOURNEY</div><h2>Service history</h2></div></div><div class="service-timeline" id="serviceTimeline"></div></article>
+  <div class="page-heading"><div><h1>About<span class="heading-accent">.</span></h1></div></div>
+  <article class="panel about-hero">
+    <div class="about-photo-toggle"><span>Foto</span><label class="switch"><input type="checkbox" id="aboutPhotoToggle" checked><span class="switch-slider"></span></label><strong id="aboutPhotoToggleLabel">Show</strong></div>
+    <div class="about-photo-wrap" id="aboutPhotoWrap"><img id="aboutProfilePhoto" class="about-profile-photo hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fadlan"><div class="about-photo-placeholder" id="aboutPhotoPlaceholder"><i data-lucide="user-round"></i><span>Belum ada foto</span></div></div>
+    <div class="about-name-block"><h2 id="aboutName">Fadlan</h2><p id="aboutRole">Store Leader</p></div>
+    <div class="about-quote" id="aboutQuote">“Berani berbeda, konsisten berkarya”</div>
+  </article>
+  <article class="panel about-history-panel">
+    <div class="panel-head"><h2>Service History</h2></div>
+    <div class="service-timeline" id="serviceTimeline"></div>
+  </article>
 </section>
 
         <section class="page" id="page-unavailable" data-page-section="unavailable">
-  <div class="page-heading"><div><div class="eyebrow">WORKSPACE / DATA SOURCE REQUIRED</div><h1 id="unavailableTitle">Feature <span class="heading-accent">not available.</span></h1><p>This section is reserved for features that do not yet have an active source or workflow.</p></div></div>
-  <article class="panel unavailable-panel"><div class="unavailable-icon"><i data-lucide="database-zap"></i></div><div><div class="panel-kicker">SOURCE NOT FOUND</div><h2 id="unavailableHeading">A source sheet is required</h2><p id="unavailableReason">This function is not available in Dashboard 2.</p><a class="btn btn-secondary" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Open Dashboard 2</a></div></article>
+  <div class="page-heading"><div><h1 id="unavailableTitle">Unavailable<span class="heading-accent">.</span></h1></div></div>
+  <article class="panel unavailable-panel"><div class="unavailable-icon"><i data-lucide="database-zap"></i></div><div><h2 id="unavailableHeading">Source belum tersedia</h2><p id="unavailableReason">Sheet belum aktif pada Dashboard 2.</p><a class="btn btn-secondary" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Buka Sheets</a></div></article>
 </section>
 
       </div>
@@ -1956,9 +2000,16 @@
       $('staffCountLabel').textContent = formatNumber(result.data.length) + ' staff';
       $('staffPeriodLabel').textContent = result.period ? result.period.label : 'No period';
       const reconciliation = result.reconciliation;
-      $('staffReconciliation').innerHTML = reconciliation
-        ? '<strong>' + (reconciliation.balanced ? 'Seimbang' : 'Perlu rekonsiliasi') + '</strong> · Total toko ' + money(reconciliation.storeTotal) + ' · Total staff ' + money(reconciliation.rosterSales) + ' · Selisih ' + money(reconciliation.delta) + '<small>' + escapeHtml(reconciliation.note) + '</small>'
-        : 'Rekonsiliasi tidak tersedia.';
+      const reconEl = $('staffReconciliation');
+      if (reconEl) {
+        if (reconciliation && !reconciliation.balanced) {
+          reconEl.classList.remove('hidden');
+          reconEl.innerHTML = '<strong>Selisih ' + money(reconciliation.delta) + '</strong> · Toko ' + money(reconciliation.storeTotal) + ' · Tim ' + money(reconciliation.rosterSales);
+        } else {
+          reconEl.classList.add('hidden');
+          reconEl.innerHTML = '';
+        }
+      }
       if (!result.data.some((p) => p.name === state.selectedStaffName)) state.selectedStaffName = result.data.length ? result.data[0].name : null;
       const wl = result.weeklyLeaderboard || { years: [], activeYear: null, weeks: [] };
       const years = wl.years || [];
@@ -2147,19 +2198,19 @@
         '<div class="stf-col-mid">' +
           '<div class="stf-mid-top">' +
             '<article class="panel bento-card">' +
-              '<div class="panel-head"><div><div class="panel-kicker">KPI TRACKING</div><h2>Progres Target</h2></div><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
-              '<div class="stf-track-hero"><div><small>OVERALL REVENUE</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
+              '<div class="panel-head"><h2>Progres Target</h2><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
+              '<div class="stf-track-hero"><div><small>Overall Revenue</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
               '<div class="stf-track-list">' + trackList + '</div>' +
             '</article>' +
             '<article class="panel bento-card">' +
-              '<div class="panel-head"><div><div class="panel-kicker">SALES MIX</div><h2>Komposisi Unit</h2></div>' + staffStatusPill(person.performanceStatus) + '</div>' +
+              '<div class="panel-head"><h2>Komposisi Unit</h2>' + staffStatusPill(person.performanceStatus) + '</div>' +
               '<div class="stf-rings-wrap">' + ringSvg + '</div>' +
               '<div class="stf-rings-legend">' + ringLegend + '</div>' +
             '</article>' +
           '</div>' +
 
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL BREAKDOWN</div><h2>KPI Overview &amp; Target</h2></div><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail Lengkap <i data-lucide="arrow-up-right"></i></button></div>' +
+            '<div class="panel-head"><h2>KPI &amp; Target</h2><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail <i data-lucide="arrow-up-right"></i></button></div>' +
             '<div class="stf-ruler-head"><span>Kategori</span><span>25%</span><span>50%</span><span>75%</span><span class="hi">100%</span><span>125%+</span></div>' +
             '<div class="stf-timeline-rows">' + tlRows + '</div>' +
           '</article>' +
@@ -2168,15 +2219,15 @@
         '<!-- RIGHT COLUMN -->' +
         '<div class="stf-col-right">' +
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">DAILY INTENSITY</div><h2>Sales Activity</h2></div><span class="bento-sub-badge">' + formatNumber(activeDays) + ' hari aktif</span></div>' +
+            '<div class="panel-head"><h2>Sales Activity</h2><span class="bento-sub-badge">' + formatNumber(activeDays) + ' hari aktif</span></div>' +
             '<div class="stf-act-legend"><span><i style="background:rgba(255,255,255,.1)"></i>0</span><span><i style="background:rgba(198,166,240,.35)"></i>Rendah</span><span><i style="background:#a98bf9"></i>Sedang</span><span><i style="background:#57c8e9"></i>Tinggi</span></div>' +
             '<div class="stf-act-grid">' + cells.join('') + '</div>' +
             '<div class="stf-act-days"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>' +
-            '<p class="panel-subtitle" style="margin-top:10px">Rata-rata hari aktif: <strong>' + compactMoney(avgPerActive) + '</strong></p>' +
+            '<p class="panel-subtitle" style="margin-top:10px">Avg/hari aktif: <strong>' + compactMoney(avgPerActive) + '</strong></p>' +
           '</article>' +
 
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">CATEGORY SHARE</div><h2>Kategori Penjualan</h2></div><span class="bento-sub-badge">' + formatNumber(categoryRows.length) + '</span></div>' +
+            '<div class="panel-head"><h2>Kategori</h2><span class="bento-sub-badge">' + formatNumber(categoryRows.length) + '</span></div>' +
             '<div class="stf-cat-list">' + catListHtml + '</div>' +
           '</article>' +
         '</div>' +
@@ -2325,15 +2376,15 @@
       $('modalBody').innerHTML = '<div class="modal-kpis">' +
         '<div class="modal-kpi"><span>Sales · ' + escapeHtml(detail.metric) + '</span><strong>' + money(s.totalSales) + '</strong></div>' +
         '<div class="modal-kpi"><span>Transactions</span><strong>' + formatNumber(s.transactionCount) + '</strong></div>' +
-        '<div class="modal-kpi"><span>Average transaction</span><strong>' + money(s.averageTransactionValue) + '</strong></div>' +
-        '</div><div class="staff-note"><i data-lucide="calendar-days"></i><span>' + escapeHtml(detail.period.label) + ' · Data sourced from Data Sales.</span></div>' +
-        '<h3 class="modal-section-title">Individual sales trend</h3><div class="modal-chart"><canvas id="staffDetailChart"></canvas></div>' +
+        '<div class="modal-kpi"><span>Average</span><strong>' + money(s.averageTransactionValue) + '</strong></div>' +
+        '</div>' +
+        '<h3 class="modal-section-title">Tren Harian · ' + escapeHtml(detail.period.label) + '</h3><div class="modal-chart"><canvas id="staffDetailChart"></canvas></div>' +
         '<h3 class="modal-section-title">Breakdown KPI</h3>' +
-        (detail.staff.breakdown.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Target</th><th>MtD</th><th>Qty</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' + detail.staff.breakdown.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty-inline">No individual KPI breakdown is available for this staff member in the Breakdown tab.</div>');
+        (detail.staff.breakdown.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Target</th><th>MtD</th><th>Qty</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' + detail.staff.breakdown.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty-inline">Belum ada data breakdown.</div>');
       drawLineChart('staffDetailChart', 'staffDetail', detail.staff.daily, 'date');
       refreshIcons();
     } catch (err) {
-      $('modalBody').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Unable to load detail</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      $('modalBody').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Gagal memuat detail</h3><p>' + escapeHtml(err.message) + '</p></div>';
       refreshIcons();
     }
   }
@@ -2345,25 +2396,25 @@
   }
 
   async function loadBreakdown() {
-    $('breakdownContent').innerHTML = '<div class="loading-panel">Loading Breakdown source…</div>';
+    $('breakdownContent').innerHTML = '<div class="loading-panel">Memuat…</div>';
     try {
       const result = await serverCall('getBreakdownData');
       if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load Breakdown.');
       state.breakdown = result;
-      $('breakdownSheetTitle').textContent = result.title || 'Individual KPI';
-      $('breakdownSubtitle').textContent = result.subtitle || 'KPI per staff berdasarkan sheet Breakdown.';
-      $('breakdownStaffCount').textContent = formatNumber(result.staffCount);
+      $('breakdownSheetTitle').textContent = 'Pilih Staff';
+      if ($('breakdownSubtitle')) $('breakdownSubtitle').textContent = '';
+      $('breakdownStaffCount').textContent = formatNumber(result.staffCount) + ' staff';
       const select = $('breakdownStaffSelect');
-      select.innerHTML = '<option value="">Choose staff</option>' + result.staff.map((p) => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+      select.innerHTML = '<option value="">Pilih staff</option>' + result.staff.map((p) => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
       if (result.staff.length) {
         select.value = result.staff[0].name;
         renderBreakdownStaff(result.staff[0]);
       } else {
-        $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="list-filter"></i><h3>No breakdown records</h3><p>The Breakdown sheet does not contain staff KPI blocks.</p></div>';
+        $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="list-filter"></i><h3>Belum ada data breakdown</h3></div>';
       }
       refreshIcons();
     } catch (err) {
-      $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Could not load Breakdown</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Gagal memuat Breakdown</h3><p>' + escapeHtml(err.message) + '</p></div>';
       refreshIcons(); toast(err.message, 'error');
     }
   }
@@ -2375,12 +2426,12 @@
     const closing = overall ? overall.estimatedClosing : null;
     const achievement = overall ? overall.estimatedPercent : null;
     const summary = '<div class="breakdown-summary">' +
-      '<div class="breakdown-mini"><span>Overall target</span><strong>' + money(totalTarget) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Overall MtD</span><strong>' + money(totalMtd) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Estimated closing</span><strong>' + money(closing) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Estimated achievement</span><strong>' + formatPercent(achievement) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Target</span><strong>' + money(totalTarget) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>MtD</span><strong>' + money(totalMtd) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Est. Closing</span><strong>' + money(closing) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>% Est</span><strong>' + formatPercent(achievement) + '</strong></div>' +
       '</div>';
-    const table = '<article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL KPI DETAIL</div><h2>' + escapeHtml(person.name) + '</h2></div><span class="status-pill neutral">' + person.kpis.length + ' KPI rows</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Category / KPI</th><th>Focus</th><th>Target</th><th>MtD</th><th>Qty</th><th>AR</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' +
+    const table = '<article class="panel table-panel"><div class="panel-head"><h2>' + escapeHtml(person.name) + '</h2><span class="status-pill neutral">' + person.kpis.length + ' KPI</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Fokus</th><th>Target</th><th>MtD</th><th>Qty</th><th>AR</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' +
       person.kpis.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + escapeHtml(k.focus || '—') + '</td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + formatPercent(k.ar) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') +
       '</tbody></table></div></article>';
     $('breakdownContent').innerHTML = summary + table;
@@ -2519,13 +2570,13 @@
       $('slowMovingTableBody').innerHTML = slowRows.map(x => '<tr><td><strong>' + escapeHtml(x.description) + '</strong><small class="staff-cell-sub">' + escapeHtml(x.material || '') + '</small></td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td></tr>').join('') || '<tr><td colspan="3" class="table-empty stock-mini-empty">Tidak ada slow-moving SKU pada halaman ini.</td></tr>';
       const max = Math.max(1, ...(result.byCategory || []).map(x=>x.actual));
       $('stockBrandBars').innerHTML = (result.byCategory || []).map(x => '<div class="hbar-row"><span class="hbar-name">' + escapeHtml(x.label) + '</span><div class="hbar-track"><div class="hbar-fill" style="width:' + Math.max(1,x.actual/max*100) + '%"></div></div><span class="hbar-value">' + formatNumber(x.actual) + '</span></div>').join('') || '<div class="empty-inline">No Apple device inventory.</div>';
-      $('stockSummaryLabel').textContent = result.plant + ' · Sales window ' + formatDate(result.salesWindow.start) + ' – ' + formatDate(result.salesWindow.end) + ' · ' + formatNumber(result.source.rowsRead) + ' stock rows';
-      $('stockSummaryNote').innerHTML = '<div class="stock-summary-cell"><span>Store / Plant</span><strong>' + escapeHtml(result.plant) + '</strong></div><div class="stock-summary-cell"><span>Material rows</span><strong>' + formatNumber(result.summary.items) + '</strong></div><div class="stock-summary-cell"><span>Reserved</span><strong>' + formatNumber(result.summary.reserved) + '</strong></div><div class="stock-summary-cell"><span>Actual Inventory</span><strong>' + formatNumber(result.summary.actual) + '</strong></div><div class="stock-summary-cell"><span>Products ≤ 7 DOS</span><strong>' + formatNumber(result.summary.lowDos) + '</strong></div><div class="stock-summary-cell"><span>Sales matched</span><strong>' + formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + '</strong></div>';
-      $('stockAlertNote').innerHTML = '<strong>' + formatNumber(result.summary.topSellerAlerts) + ' alert top seller</strong> · ' + formatNumber(result.summary.slowMoving) + ' slow-moving · ' + formatNumber(result.summary.aging90) + ' aging ≥ 90 hari.' + (result.agingDataAvailable ? '' : ' Aging memerlukan sheet Stock History.') + (result.agingNote ? ' ' + escapeHtml(result.agingNote) : '');
-      $('stockTopSellers').innerHTML = '<div class="stock-top-sellers-title">Top 10 produk berdasarkan unit terjual (30 hari)</div>' + (result.topSellers || []).map((x, i) => '<div class="stock-top-seller-row"><span>' + (i + 1) + '</span><strong>' + escapeHtml(x.description) + '</strong><small>' + formatNumber(x.sales30d) + ' unit · stok ' + formatNumber(x.actual) + ' · DOS ' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</small></div>').join('') || '<div class="empty-inline">Sales belum cukup untuk menentukan top seller.</div>';
-      $('stockTableBody').innerHTML = (result.data || []).map(x => '<tr><td><span class="stock-category-pill">' + escapeHtml(x.category || '—') + '</span></td><td><strong>' + escapeHtml(x.material) + '</strong></td><td>' + escapeHtml(x.description) + '</td><td>' + escapeHtml(x.brandName || x.brand || '—') + '</td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.avgDailySales == null ? '—' : Number(x.avgDailySales).toLocaleString('id-ID',{maximumFractionDigits:1})) + '</td><td>' + formatNumber(x.unrestricted) + '</td><td>' + formatNumber(x.reserved) + '</td><td><strong>' + formatNumber(x.actual) + '</strong></td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td><td>' + escapeHtml(x.salesMatchAvailable ? (x.alert || '—') : 'Sales belum match') + (x.agingDays == null ? '' : '<small class="staff-cell-sub">Aging ' + formatNumber(x.agingDays) + ' hari</small>') + '</td><td>' + escapeHtml(x.unit || '—') + '</td></tr>').join('') || '<tr><td colspan="12" class="table-empty">No Apple device rows match this filter.</td></tr>';
+      $('stockSummaryLabel').textContent = result.plant + ' · ' + formatDate(result.salesWindow.start) + ' – ' + formatDate(result.salesWindow.end);
+      $('stockSummaryNote').innerHTML = '<div class="stock-summary-cell"><span>Store</span><strong>' + escapeHtml(result.plant) + '</strong></div><div class="stock-summary-cell"><span>SKU</span><strong>' + formatNumber(result.summary.items) + '</strong></div><div class="stock-summary-cell"><span>Reserved</span><strong>' + formatNumber(result.summary.reserved) + '</strong></div><div class="stock-summary-cell"><span>Aktual</span><strong>' + formatNumber(result.summary.actual) + '</strong></div><div class="stock-summary-cell"><span>DOS ≤ 7</span><strong>' + formatNumber(result.summary.lowDos) + '</strong></div><div class="stock-summary-cell"><span>Matched</span><strong>' + formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + '</strong></div>';
+      $('stockAlertNote').innerHTML = '<strong>' + formatNumber(result.summary.topSellerAlerts) + ' alert top seller</strong> · ' + formatNumber(result.summary.slowMoving) + ' slow-moving · ' + formatNumber(result.summary.aging90) + ' aging ≥ 90h';
+      $('stockTopSellers').innerHTML = '<div class="stock-top-sellers-title">Top 10 (30 Hari)</div>' + (result.topSellers || []).map((x, i) => '<div class="stock-top-seller-row"><span>' + (i + 1) + '</span><strong>' + escapeHtml(x.description) + '</strong><small>' + formatNumber(x.sales30d) + ' unit · stok ' + formatNumber(x.actual) + ' · DOS ' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + 'h') + '</small></div>').join('') || '<div class="empty-inline">Belum ada data top seller.</div>';
+      $('stockTableBody').innerHTML = (result.data || []).map(x => '<tr><td><span class="stock-category-pill">' + escapeHtml(x.category || '—') + '</span></td><td><strong>' + escapeHtml(x.material) + '</strong></td><td>' + escapeHtml(x.description) + '</td><td>' + escapeHtml(x.brandName || x.brand || '—') + '</td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.avgDailySales == null ? '—' : Number(x.avgDailySales).toLocaleString('id-ID',{maximumFractionDigits:1})) + '</td><td>' + formatNumber(x.unrestricted) + '</td><td>' + formatNumber(x.reserved) + '</td><td><strong>' + formatNumber(x.actual) + '</strong></td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td><td>' + escapeHtml(x.salesMatchAvailable ? (x.alert || '—') : 'Unmatched') + (x.agingDays == null ? '' : '<small class="staff-cell-sub">Aging ' + formatNumber(x.agingDays) + 'h</small>') + '</td><td>' + escapeHtml(x.unit || '—') + '</td></tr>').join('') || '<tr><td colspan="12" class="table-empty">Tidak ada data.</td></tr>';
       const pg = result.pagination;
-      $('stockPaginationLabel').textContent = 'Page ' + pg.page + ' of ' + pg.totalPages + ' · ' + formatNumber(pg.totalRecords) + ' Apple product rows';
+      $('stockPaginationLabel').textContent = 'Hal ' + pg.page + ' / ' + pg.totalPages + ' · ' + formatNumber(pg.totalRecords) + ' SKU';
       $('stockPrev').disabled = pg.page <= 1; $('stockNext').disabled = pg.page >= pg.totalPages;
       refreshIcons();
     } catch (err) {

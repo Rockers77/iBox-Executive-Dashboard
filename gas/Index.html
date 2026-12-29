@@ -46,11 +46,10 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand-row">
         <div class="brand-mark">i</div>
-        <div class="brand-copy"><strong>iBox</strong><span>BUSINESS INTELLIGENCE</span></div>
+        <div class="brand-copy"><strong>iBox</strong><span>KENDARI BI</span></div>
         <button class="icon-btn sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button>
       </div>
 
-      <div class="workspace-label">WORKSPACE</div>
       <nav class="nav-list" aria-label="Main navigation">
         <button class="nav-item active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
         <button class="nav-item" data-page="executive"><i data-lucide="chart-no-axes-combined"></i><span>Performance</span></button>
@@ -59,31 +58,23 @@
         <button class="nav-item" data-page="payment"><i data-lucide="wallet-cards"></i><span>Payment</span></button>
       </nav>
 
-      <div class="workspace-label nav-separator">MANAGEMENT</div>
+      <div class="nav-divider" aria-hidden="true"></div>
       <nav class="nav-list" aria-label="Management navigation">
-        <button class="nav-item" data-page="stock"><i data-lucide="boxes"></i><span>Monitoring Stock</span></button>
-        <button class="nav-item" data-page="targets"><i data-lucide="target"></i><span>Target Management</span></button>
-        <button class="nav-item muted-nav" data-page="staff-management"><i data-lucide="user-round-cog"></i><span>Staff Management</span><i class="nav-lock" data-lucide="lock"></i></button>
-        <button class="nav-item muted-nav" data-page="data"><i data-lucide="database"></i><span>Data Management</span><i class="nav-lock" data-lucide="lock"></i></button>
-        <button class="nav-item muted-nav" data-page="settings"><i data-lucide="settings-2"></i><span>Settings</span><i class="nav-lock" data-lucide="lock"></i></button>
-      </nav>
-
-      <div class="workspace-label nav-separator">PROFILE</div>
-      <nav class="nav-list" aria-label="Profile navigation">
+        <button class="nav-item" data-page="stock"><i data-lucide="boxes"></i><span>Stock</span></button>
+        <button class="nav-item" data-page="targets"><i data-lucide="target"></i><span>Target</span></button>
         <button class="nav-item" data-page="about"><i data-lucide="user-round"></i><span>About</span></button>
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="source-card">
+        <a class="source-card" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener" title="Buka Google Sheets Dashboard 2">
           <div class="source-icon"><i data-lucide="file-spreadsheet"></i></div>
-          <div class="source-copy"><strong>Dashboard 2</strong><span id="sourceStatus">Checking source…</span></div>
+          <div class="source-copy"><strong>Dashboard 2</strong><span id="sourceStatus">Syncing…</span></div>
           <span class="connection-dot" id="connectionDot"></span>
-        </div>
-        <a class="source-link" href="https://docs.google.com/spreadsheets/d/1oOqQJw0H3hk3Za1bTrgevljFBx2BGJWWjJXVZfJzZJQ/edit" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Open Google Sheets</a>
+        </a>
         <button class="sidebar-profile-card" id="profileChip" type="button" title="Buka Google Sheets Dashboard 2">
           <span class="profile-avatar">FD</span>
-          <span class="profile-text"><strong>Fadlan</strong><small>Store Leader · Kendari</small></span>
-          <i data-lucide="more-vertical"></i>
+          <span class="profile-text"><strong>Fadlan</strong><small>Store Leader</small></span>
+          <i data-lucide="arrow-up-right"></i>
         </button>
       </div>
     </aside>
@@ -95,33 +86,33 @@
           <div class="global-search-wrap">
             <i data-lucide="search"></i>
             <input id="globalSearch" type="search" placeholder="Cari staff, produk, transaksi…" aria-label="Cari staff, produk, transaksi" autocomplete="off">
-            <kbd>⌘ K</kbd>
+            <kbd>⌘K</kbd>
             <div class="search-results" id="searchResults"></div>
           </div>
-          <div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><strong id="breadcrumbCurrent">Dashboard</strong></div>
+          <span class="hidden" id="breadcrumbCurrent">Dashboard</span>
         </div>
         <div class="topbar-actions">
           <div class="utility-actions" aria-label="Dashboard utility actions">
-            <button class="btn btn-ghost btn-small utility-btn" id="copyClosingSummary" type="button" title="Salin ringkasan closing"><i data-lucide="copy"></i><span>Copy Closing</span></button>
-            <button class="btn btn-ghost btn-small utility-btn" id="exportDashboardPdf" type="button" title="Cetak atau simpan dashboard sebagai PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
-            <button class="btn btn-primary btn-small utility-btn" id="exportDashboardCsv" type="button" title="Export ringkasan dan grafik ke CSV"><i data-lucide="upload"></i><span>Export</span></button>
+            <button class="btn btn-ghost btn-small utility-btn" id="copyClosingSummary" type="button" title="Salin ringkasan closing"><i data-lucide="copy"></i><span>Closing</span></button>
+            <button class="btn btn-ghost btn-small utility-btn" id="exportDashboardPdf" type="button" title="Simpan sebagai PDF"><i data-lucide="file-down"></i><span>PDF</span></button>
+            <button class="btn btn-primary btn-small utility-btn" id="exportDashboardCsv" type="button" title="Export CSV"><i data-lucide="upload"></i><span>Export</span></button>
           </div>
-          <button class="icon-btn refresh-btn" id="refreshButton" title="Refresh data"><i data-lucide="refresh-cw"></i></button>
+          <button class="icon-btn refresh-btn" id="refreshButton" title="Refresh live data"><i data-lucide="refresh-cw"></i></button>
         </div>
       </header>
 
       <div class="content-wrap">
         <div class="global-toolbar" id="globalToolbar">
-          <div class="toolbar-period"><i data-lucide="calendar-days"></i><span id="activePeriodLabel">Loading period…</span><span id="cutoffBadge" class="cutoff-badge hidden" aria-live="polite"></span></div>
+          <div class="toolbar-period"><i data-lucide="calendar-days"></i><span id="activePeriodLabel">Loading…</span><span id="cutoffBadge" class="cutoff-badge hidden" aria-live="polite"></span></div>
           <div class="toolbar-controls">
-            <label class="field-compact period-mode-field"><span>Period</span><select id="periodModeSelect"><option value="month">Month</option><option value="week">Week</option><option value="custom">Custom</option></select></label>
+            <label class="field-compact period-mode-field"><span>Mode</span><select id="periodModeSelect"><option value="month">Month</option><option value="week">Week</option><option value="custom">Custom</option></select></label>
             <label class="field-compact period-select-field" id="monthControl"><span>Month</span><select id="monthSelect"><option value="">Loading…</option></select></label>
             <label class="field-compact period-select-field hidden" id="weekControl"><span>Week</span><select id="weekSelect"><option value="">Loading…</option></select></label>
             <div class="custom-date-controls hidden" id="customDateControls">
               <label class="field-compact"><span>From</span><input type="date" id="filterFrom"></label>
               <label class="field-compact"><span>To</span><input type="date" id="filterTo"></label>
             </div>
-            <label class="metric-select-wrap"><span>Metric <i class="metric-info" tabindex="0" role="img" aria-label="Definisi Gross dan Net" title="Gross: nilai bruto dari kolom Gross pada Data Sales. Net: nilai bersih setelah potongan/retur sesuai definisi internal; kolom Net terpisah belum tersedia pada Data Sales, sehingga dashboard tidak mengarang perhitungannya.">i</i></span><select id="metricSelect" class="select-compact" aria-label="Sales metric"><option value="Gross">Gross</option><option value="SRP">SRP</option></select></label>
+            <label class="metric-select-wrap"><span>Metric</span><select id="metricSelect" class="select-compact" aria-label="Sales metric"><option value="Gross">Gross</option><option value="SRP">SRP</option></select></label>
             <button class="btn btn-primary btn-small" id="applyFilters"><i data-lucide="filter"></i> Apply</button>
             <button class="btn btn-ghost btn-small" id="resetFilters">Reset</button>
           </div>

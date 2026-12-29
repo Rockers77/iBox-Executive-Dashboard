@@ -1329,9 +1329,16 @@
       $('staffCountLabel').textContent = formatNumber(result.data.length) + ' staff';
       $('staffPeriodLabel').textContent = result.period ? result.period.label : 'No period';
       const reconciliation = result.reconciliation;
-      $('staffReconciliation').innerHTML = reconciliation
-        ? '<strong>' + (reconciliation.balanced ? 'Seimbang' : 'Perlu rekonsiliasi') + '</strong> · Total toko ' + money(reconciliation.storeTotal) + ' · Total staff ' + money(reconciliation.rosterSales) + ' · Selisih ' + money(reconciliation.delta) + '<small>' + escapeHtml(reconciliation.note) + '</small>'
-        : 'Rekonsiliasi tidak tersedia.';
+      const reconEl = $('staffReconciliation');
+      if (reconEl) {
+        if (reconciliation && !reconciliation.balanced) {
+          reconEl.classList.remove('hidden');
+          reconEl.innerHTML = '<strong>Selisih ' + money(reconciliation.delta) + '</strong> · Toko ' + money(reconciliation.storeTotal) + ' · Tim ' + money(reconciliation.rosterSales);
+        } else {
+          reconEl.classList.add('hidden');
+          reconEl.innerHTML = '';
+        }
+      }
       if (!result.data.some((p) => p.name === state.selectedStaffName)) state.selectedStaffName = result.data.length ? result.data[0].name : null;
       const wl = result.weeklyLeaderboard || { years: [], activeYear: null, weeks: [] };
       const years = wl.years || [];
@@ -1520,19 +1527,19 @@
         '<div class="stf-col-mid">' +
           '<div class="stf-mid-top">' +
             '<article class="panel bento-card">' +
-              '<div class="panel-head"><div><div class="panel-kicker">KPI TRACKING</div><h2>Progres Target</h2></div><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
-              '<div class="stf-track-hero"><div><small>OVERALL REVENUE</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
+              '<div class="panel-head"><h2>Progres Target</h2><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
+              '<div class="stf-track-hero"><div><small>Overall Revenue</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
               '<div class="stf-track-list">' + trackList + '</div>' +
             '</article>' +
             '<article class="panel bento-card">' +
-              '<div class="panel-head"><div><div class="panel-kicker">SALES MIX</div><h2>Komposisi Unit</h2></div>' + staffStatusPill(person.performanceStatus) + '</div>' +
+              '<div class="panel-head"><h2>Komposisi Unit</h2>' + staffStatusPill(person.performanceStatus) + '</div>' +
               '<div class="stf-rings-wrap">' + ringSvg + '</div>' +
               '<div class="stf-rings-legend">' + ringLegend + '</div>' +
             '</article>' +
           '</div>' +
 
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL BREAKDOWN</div><h2>KPI Overview &amp; Target</h2></div><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail Lengkap <i data-lucide="arrow-up-right"></i></button></div>' +
+            '<div class="panel-head"><h2>KPI &amp; Target</h2><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail <i data-lucide="arrow-up-right"></i></button></div>' +
             '<div class="stf-ruler-head"><span>Kategori</span><span>25%</span><span>50%</span><span>75%</span><span class="hi">100%</span><span>125%+</span></div>' +
             '<div class="stf-timeline-rows">' + tlRows + '</div>' +
           '</article>' +
@@ -1541,15 +1548,15 @@
         '<!-- RIGHT COLUMN -->' +
         '<div class="stf-col-right">' +
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">DAILY INTENSITY</div><h2>Sales Activity</h2></div><span class="bento-sub-badge">' + formatNumber(activeDays) + ' hari aktif</span></div>' +
+            '<div class="panel-head"><h2>Sales Activity</h2><span class="bento-sub-badge">' + formatNumber(activeDays) + ' hari aktif</span></div>' +
             '<div class="stf-act-legend"><span><i style="background:rgba(255,255,255,.1)"></i>0</span><span><i style="background:rgba(198,166,240,.35)"></i>Rendah</span><span><i style="background:#a98bf9"></i>Sedang</span><span><i style="background:#57c8e9"></i>Tinggi</span></div>' +
             '<div class="stf-act-grid">' + cells.join('') + '</div>' +
             '<div class="stf-act-days"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>' +
-            '<p class="panel-subtitle" style="margin-top:10px">Rata-rata hari aktif: <strong>' + compactMoney(avgPerActive) + '</strong></p>' +
+            '<p class="panel-subtitle" style="margin-top:10px">Avg/hari aktif: <strong>' + compactMoney(avgPerActive) + '</strong></p>' +
           '</article>' +
 
           '<article class="panel bento-card">' +
-            '<div class="panel-head"><div><div class="panel-kicker">CATEGORY SHARE</div><h2>Kategori Penjualan</h2></div><span class="bento-sub-badge">' + formatNumber(categoryRows.length) + '</span></div>' +
+            '<div class="panel-head"><h2>Kategori</h2><span class="bento-sub-badge">' + formatNumber(categoryRows.length) + '</span></div>' +
             '<div class="stf-cat-list">' + catListHtml + '</div>' +
           '</article>' +
         '</div>' +
@@ -1698,15 +1705,15 @@
       $('modalBody').innerHTML = '<div class="modal-kpis">' +
         '<div class="modal-kpi"><span>Sales · ' + escapeHtml(detail.metric) + '</span><strong>' + money(s.totalSales) + '</strong></div>' +
         '<div class="modal-kpi"><span>Transactions</span><strong>' + formatNumber(s.transactionCount) + '</strong></div>' +
-        '<div class="modal-kpi"><span>Average transaction</span><strong>' + money(s.averageTransactionValue) + '</strong></div>' +
-        '</div><div class="staff-note"><i data-lucide="calendar-days"></i><span>' + escapeHtml(detail.period.label) + ' · Data sourced from Data Sales.</span></div>' +
-        '<h3 class="modal-section-title">Individual sales trend</h3><div class="modal-chart"><canvas id="staffDetailChart"></canvas></div>' +
+        '<div class="modal-kpi"><span>Average</span><strong>' + money(s.averageTransactionValue) + '</strong></div>' +
+        '</div>' +
+        '<h3 class="modal-section-title">Tren Harian · ' + escapeHtml(detail.period.label) + '</h3><div class="modal-chart"><canvas id="staffDetailChart"></canvas></div>' +
         '<h3 class="modal-section-title">Breakdown KPI</h3>' +
-        (detail.staff.breakdown.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Target</th><th>MtD</th><th>Qty</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' + detail.staff.breakdown.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty-inline">No individual KPI breakdown is available for this staff member in the Breakdown tab.</div>');
+        (detail.staff.breakdown.length ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Target</th><th>MtD</th><th>Qty</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' + detail.staff.breakdown.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty-inline">Belum ada data breakdown.</div>');
       drawLineChart('staffDetailChart', 'staffDetail', detail.staff.daily, 'date');
       refreshIcons();
     } catch (err) {
-      $('modalBody').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Unable to load detail</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      $('modalBody').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Gagal memuat detail</h3><p>' + escapeHtml(err.message) + '</p></div>';
       refreshIcons();
     }
   }
@@ -1718,25 +1725,25 @@
   }
 
   async function loadBreakdown() {
-    $('breakdownContent').innerHTML = '<div class="loading-panel">Loading Breakdown source…</div>';
+    $('breakdownContent').innerHTML = '<div class="loading-panel">Memuat…</div>';
     try {
       const result = await serverCall('getBreakdownData');
       if (!result || !result.ok) throw new Error(result && result.error ? result.error : 'Unable to load Breakdown.');
       state.breakdown = result;
-      $('breakdownSheetTitle').textContent = result.title || 'Individual KPI';
-      $('breakdownSubtitle').textContent = result.subtitle || 'KPI per staff berdasarkan sheet Breakdown.';
-      $('breakdownStaffCount').textContent = formatNumber(result.staffCount);
+      $('breakdownSheetTitle').textContent = 'Pilih Staff';
+      if ($('breakdownSubtitle')) $('breakdownSubtitle').textContent = '';
+      $('breakdownStaffCount').textContent = formatNumber(result.staffCount) + ' staff';
       const select = $('breakdownStaffSelect');
-      select.innerHTML = '<option value="">Choose staff</option>' + result.staff.map((p) => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+      select.innerHTML = '<option value="">Pilih staff</option>' + result.staff.map((p) => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
       if (result.staff.length) {
         select.value = result.staff[0].name;
         renderBreakdownStaff(result.staff[0]);
       } else {
-        $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="list-filter"></i><h3>No breakdown records</h3><p>The Breakdown sheet does not contain staff KPI blocks.</p></div>';
+        $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="list-filter"></i><h3>Belum ada data breakdown</h3></div>';
       }
       refreshIcons();
     } catch (err) {
-      $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Could not load Breakdown</h3><p>' + escapeHtml(err.message) + '</p></div>';
+      $('breakdownContent').innerHTML = '<div class="empty-state"><i data-lucide="alert-triangle"></i><h3>Gagal memuat Breakdown</h3><p>' + escapeHtml(err.message) + '</p></div>';
       refreshIcons(); toast(err.message, 'error');
     }
   }
@@ -1748,12 +1755,12 @@
     const closing = overall ? overall.estimatedClosing : null;
     const achievement = overall ? overall.estimatedPercent : null;
     const summary = '<div class="breakdown-summary">' +
-      '<div class="breakdown-mini"><span>Overall target</span><strong>' + money(totalTarget) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Overall MtD</span><strong>' + money(totalMtd) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Estimated closing</span><strong>' + money(closing) + '</strong></div>' +
-      '<div class="breakdown-mini"><span>Estimated achievement</span><strong>' + formatPercent(achievement) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Target</span><strong>' + money(totalTarget) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>MtD</span><strong>' + money(totalMtd) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>Est. Closing</span><strong>' + money(closing) + '</strong></div>' +
+      '<div class="breakdown-mini"><span>% Est</span><strong>' + formatPercent(achievement) + '</strong></div>' +
       '</div>';
-    const table = '<article class="panel table-panel"><div class="panel-head"><div><div class="panel-kicker">INDIVIDUAL KPI DETAIL</div><h2>' + escapeHtml(person.name) + '</h2></div><span class="status-pill neutral">' + person.kpis.length + ' KPI rows</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Category / KPI</th><th>Focus</th><th>Target</th><th>MtD</th><th>Qty</th><th>AR</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' +
+    const table = '<article class="panel table-panel"><div class="panel-head"><h2>' + escapeHtml(person.name) + '</h2><span class="status-pill neutral">' + person.kpis.length + ' KPI</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>KPI</th><th>Fokus</th><th>Target</th><th>MtD</th><th>Qty</th><th>AR</th><th>Est. Closing</th><th>% Est</th><th>Status</th></tr></thead><tbody>' +
       person.kpis.map((k) => '<tr><td><strong>' + escapeHtml(k.category) + '</strong></td><td>' + escapeHtml(k.focus || '—') + '</td><td>' + money(k.target) + '</td><td>' + money(k.mtd) + '</td><td>' + formatNumber(k.quantity) + '</td><td>' + formatPercent(k.ar) + '</td><td>' + money(k.estimatedClosing) + '</td><td>' + formatPercent(k.estimatedPercent) + '</td><td>' + statusPill(k.status) + '</td></tr>').join('') +
       '</tbody></table></div></article>';
     $('breakdownContent').innerHTML = summary + table;
@@ -1892,13 +1899,13 @@
       $('slowMovingTableBody').innerHTML = slowRows.map(x => '<tr><td><strong>' + escapeHtml(x.description) + '</strong><small class="staff-cell-sub">' + escapeHtml(x.material || '') + '</small></td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td></tr>').join('') || '<tr><td colspan="3" class="table-empty stock-mini-empty">Tidak ada slow-moving SKU pada halaman ini.</td></tr>';
       const max = Math.max(1, ...(result.byCategory || []).map(x=>x.actual));
       $('stockBrandBars').innerHTML = (result.byCategory || []).map(x => '<div class="hbar-row"><span class="hbar-name">' + escapeHtml(x.label) + '</span><div class="hbar-track"><div class="hbar-fill" style="width:' + Math.max(1,x.actual/max*100) + '%"></div></div><span class="hbar-value">' + formatNumber(x.actual) + '</span></div>').join('') || '<div class="empty-inline">No Apple device inventory.</div>';
-      $('stockSummaryLabel').textContent = result.plant + ' · Sales window ' + formatDate(result.salesWindow.start) + ' – ' + formatDate(result.salesWindow.end) + ' · ' + formatNumber(result.source.rowsRead) + ' stock rows';
-      $('stockSummaryNote').innerHTML = '<div class="stock-summary-cell"><span>Store / Plant</span><strong>' + escapeHtml(result.plant) + '</strong></div><div class="stock-summary-cell"><span>Material rows</span><strong>' + formatNumber(result.summary.items) + '</strong></div><div class="stock-summary-cell"><span>Reserved</span><strong>' + formatNumber(result.summary.reserved) + '</strong></div><div class="stock-summary-cell"><span>Actual Inventory</span><strong>' + formatNumber(result.summary.actual) + '</strong></div><div class="stock-summary-cell"><span>Products ≤ 7 DOS</span><strong>' + formatNumber(result.summary.lowDos) + '</strong></div><div class="stock-summary-cell"><span>Sales matched</span><strong>' + formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + '</strong></div>';
-      $('stockAlertNote').innerHTML = '<strong>' + formatNumber(result.summary.topSellerAlerts) + ' alert top seller</strong> · ' + formatNumber(result.summary.slowMoving) + ' slow-moving · ' + formatNumber(result.summary.aging90) + ' aging ≥ 90 hari.' + (result.agingDataAvailable ? '' : ' Aging memerlukan sheet Stock History.') + (result.agingNote ? ' ' + escapeHtml(result.agingNote) : '');
-      $('stockTopSellers').innerHTML = '<div class="stock-top-sellers-title">Top 10 produk berdasarkan unit terjual (30 hari)</div>' + (result.topSellers || []).map((x, i) => '<div class="stock-top-seller-row"><span>' + (i + 1) + '</span><strong>' + escapeHtml(x.description) + '</strong><small>' + formatNumber(x.sales30d) + ' unit · stok ' + formatNumber(x.actual) + ' · DOS ' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</small></div>').join('') || '<div class="empty-inline">Sales belum cukup untuk menentukan top seller.</div>';
-      $('stockTableBody').innerHTML = (result.data || []).map(x => '<tr><td><span class="stock-category-pill">' + escapeHtml(x.category || '—') + '</span></td><td><strong>' + escapeHtml(x.material) + '</strong></td><td>' + escapeHtml(x.description) + '</td><td>' + escapeHtml(x.brandName || x.brand || '—') + '</td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.avgDailySales == null ? '—' : Number(x.avgDailySales).toLocaleString('id-ID',{maximumFractionDigits:1})) + '</td><td>' + formatNumber(x.unrestricted) + '</td><td>' + formatNumber(x.reserved) + '</td><td><strong>' + formatNumber(x.actual) + '</strong></td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td><td>' + escapeHtml(x.salesMatchAvailable ? (x.alert || '—') : 'Sales belum match') + (x.agingDays == null ? '' : '<small class="staff-cell-sub">Aging ' + formatNumber(x.agingDays) + ' hari</small>') + '</td><td>' + escapeHtml(x.unit || '—') + '</td></tr>').join('') || '<tr><td colspan="12" class="table-empty">No Apple device rows match this filter.</td></tr>';
+      $('stockSummaryLabel').textContent = result.plant + ' · ' + formatDate(result.salesWindow.start) + ' – ' + formatDate(result.salesWindow.end);
+      $('stockSummaryNote').innerHTML = '<div class="stock-summary-cell"><span>Store</span><strong>' + escapeHtml(result.plant) + '</strong></div><div class="stock-summary-cell"><span>SKU</span><strong>' + formatNumber(result.summary.items) + '</strong></div><div class="stock-summary-cell"><span>Reserved</span><strong>' + formatNumber(result.summary.reserved) + '</strong></div><div class="stock-summary-cell"><span>Aktual</span><strong>' + formatNumber(result.summary.actual) + '</strong></div><div class="stock-summary-cell"><span>DOS ≤ 7</span><strong>' + formatNumber(result.summary.lowDos) + '</strong></div><div class="stock-summary-cell"><span>Matched</span><strong>' + formatNumber(result.summary.salesMatched) + ' / ' + formatNumber(result.summary.items) + '</strong></div>';
+      $('stockAlertNote').innerHTML = '<strong>' + formatNumber(result.summary.topSellerAlerts) + ' alert top seller</strong> · ' + formatNumber(result.summary.slowMoving) + ' slow-moving · ' + formatNumber(result.summary.aging90) + ' aging ≥ 90h';
+      $('stockTopSellers').innerHTML = '<div class="stock-top-sellers-title">Top 10 (30 Hari)</div>' + (result.topSellers || []).map((x, i) => '<div class="stock-top-seller-row"><span>' + (i + 1) + '</span><strong>' + escapeHtml(x.description) + '</strong><small>' + formatNumber(x.sales30d) + ' unit · stok ' + formatNumber(x.actual) + ' · DOS ' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + 'h') + '</small></div>').join('') || '<div class="empty-inline">Belum ada data top seller.</div>';
+      $('stockTableBody').innerHTML = (result.data || []).map(x => '<tr><td><span class="stock-category-pill">' + escapeHtml(x.category || '—') + '</span></td><td><strong>' + escapeHtml(x.material) + '</strong></td><td>' + escapeHtml(x.description) + '</td><td>' + escapeHtml(x.brandName || x.brand || '—') + '</td><td>' + (x.sales30d == null ? '—' : formatNumber(x.sales30d)) + '</td><td>' + (x.avgDailySales == null ? '—' : Number(x.avgDailySales).toLocaleString('id-ID',{maximumFractionDigits:1})) + '</td><td>' + formatNumber(x.unrestricted) + '</td><td>' + formatNumber(x.reserved) + '</td><td><strong>' + formatNumber(x.actual) + '</strong></td><td>' + (x.dos == null ? '—' : Number(x.dos).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' hari') + '</td><td>' + escapeHtml(x.salesMatchAvailable ? (x.alert || '—') : 'Unmatched') + (x.agingDays == null ? '' : '<small class="staff-cell-sub">Aging ' + formatNumber(x.agingDays) + 'h</small>') + '</td><td>' + escapeHtml(x.unit || '—') + '</td></tr>').join('') || '<tr><td colspan="12" class="table-empty">Tidak ada data.</td></tr>';
       const pg = result.pagination;
-      $('stockPaginationLabel').textContent = 'Page ' + pg.page + ' of ' + pg.totalPages + ' · ' + formatNumber(pg.totalRecords) + ' Apple product rows';
+      $('stockPaginationLabel').textContent = 'Hal ' + pg.page + ' / ' + pg.totalPages + ' · ' + formatNumber(pg.totalRecords) + ' SKU';
       $('stockPrev').disabled = pg.page <= 1; $('stockNext').disabled = pg.page >= pg.totalPages;
       refreshIcons();
     } catch (err) {

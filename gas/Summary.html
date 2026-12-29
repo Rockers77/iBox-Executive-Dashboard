@@ -1,25 +1,19 @@
 <section class="page" id="page-executive" data-page-section="executive">
   <div class="page-heading">
     <div>
-      <div class="eyebrow">ANALYTICS / BUSINESS INTELLIGENCE</div>
-      <h1>Store <span class="heading-accent">performance.</span></h1>
-      <p>Monitor MoM, WoW, monthly target, estimated closing, dan performa kategori toko.</p>
+      <h1>Performance<span class="heading-accent">.</span></h1>
     </div>
-    <div class="heading-meta"><span class="meta-label">Selected metric</span><strong id="summaryMetricLabel">Gross</strong></div>
+    <div class="heading-meta"><span class="meta-label">Metric</span><strong id="summaryMetricLabel">Gross</strong></div>
   </div>
 
-  <!-- ROW 1: 3-Column Veselty KPI Bento (Overview + Segmented Pills | Est Closing + 3 Bars | GAP + Ring) -->
+  <!-- ROW 1: 3-Column KPI Bento -->
   <div class="perf-row-1" id="summaryKpis"></div>
 
   <!-- ROW 2: Wide Analytics Trend (8fr) | Sales Performance Gauge Card (4fr) -->
   <div class="perf-row-2">
     <article class="panel bento-card perf-analytics-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">REVENUE ANALYTICS</div>
-          <h2>Tren Omzet Harian</h2>
-        </div>
-        <span class="chart-purpose-tag trend">HARIAN · ACTUAL VS TARGET</span>
+        <h2>Tren Omzet Harian</h2>
       </div>
       <div class="perf-analytics-strip">
         <div class="perf-strip-item">
@@ -35,39 +29,33 @@
       </div>
       <div class="chart-area perf-trend-area">
         <canvas id="summaryRevenueChart"></canvas>
-        <div class="chart-empty hidden" id="summaryRevenueEmpty">No data available.</div>
+        <div class="chart-empty hidden" id="summaryRevenueEmpty">Tidak ada data.</div>
       </div>
     </article>
 
     <article class="panel bento-card perf-gauge-card">
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">TARGET &amp; ESTIMATION</div>
-          <h2>Sales Performance</h2>
+          <h2>Target &amp; Estimasi</h2>
           <p class="panel-subtitle" id="performanceTargetMonth">—</p>
         </div>
       </div>
       <div class="perf-gauge-chart">
         <canvas id="performanceTargetChart"></canvas>
-        <div class="chart-empty hidden">No monthly target data.</div>
+        <div class="chart-empty hidden">Tidak ada data target.</div>
       </div>
-      <div class="target-progress-meta"><span>Actual MTD</span><strong id="performanceTargetActual">—</strong></div>
+      <div class="target-progress-meta"><span>Aktual MTD</span><strong id="performanceTargetActual">—</strong></div>
       <div class="target-progress-track"><div class="target-progress-fill" id="performanceTargetFill"></div></div>
       <div class="perf-target-mini-grid" id="performanceTargetMetrics"></div>
-      <p class="gap-definition-note">GAP proyeksi = estimasi closing − target (bukan GAP aktual MTD).</p>
-      <button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Lihat Target Management</span><i data-lucide="arrow-right"></i></button>
+      <button class="perf-card-footer-btn" type="button" data-go-page="targets"><span>Target Management</span><i data-lucide="arrow-right"></i></button>
     </article>
   </div>
 
-  <!-- ROW 3: Category Mix (4.5fr) | Top Products Featured + Table (7.5fr) -->
+  <!-- ROW 3: Category Mix | Top Products -->
   <div class="perf-row-3">
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">CATEGORY PERFORMANCE</div>
-          <h2>Kontribusi Kategori</h2>
-        </div>
-        <span class="chart-purpose-tag mix">SHARE</span>
+        <h2>Kontribusi Kategori</h2>
       </div>
       <div class="perf-cat-body">
         <div class="perf-cat-donut"><canvas id="summaryCategoryChart"></canvas></div>
@@ -77,11 +65,8 @@
 
     <article class="panel bento-card perf-products-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">PRODUCT PERFORMANCE</div>
-          <h2>Top Products</h2>
-        </div>
-        <button class="bento-pill-btn" type="button" data-go-page="stock">Cek Stock <i data-lucide="arrow-right"></i></button>
+        <h2>Top Products</h2>
+        <button class="bento-pill-btn" type="button" data-go-page="stock">Stock <i data-lucide="arrow-right"></i></button>
       </div>
       <div class="perf-products-layout">
         <div class="perf-top1-box" id="perfTopProductHero"></div>
@@ -90,38 +75,30 @@
     </article>
   </div>
 
-  <!-- ROW 4: MoM Comparison | 4-Week WoW Comparison | Staff Sales Ranking -->
+  <!-- ROW 4: MoM | 4-Week WoW | Staff Ranking -->
   <div class="perf-row-4">
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">MONTH OVER MONTH</div>
-          <h2>Monthly Comparison</h2>
-          <p class="panel-subtitle">Aktual solid + proyeksi putus-putus</p>
-        </div>
+        <h2>Monthly (MoM)</h2>
         <span class="change-pill" id="performanceMomChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">No monthly comparison data.</div></div>
+      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
         <div>
-          <div class="panel-kicker">4-WEEK COMPARISON</div>
-          <h2>4 Minggu Terakhir vs Sebelumnya</h2>
+          <h2>4 Minggu (WoW)</h2>
           <p class="panel-subtitle" id="performanceWowRange">—</p>
         </div>
         <span class="change-pill" id="performanceWowChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">No weekly comparison data.</div></div>
+      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
     </article>
 
     <article class="panel bento-card">
       <div class="panel-head">
-        <div>
-          <div class="panel-kicker">TEAM CONTRIBUTION</div>
-          <h2>Staff Sales Ranking</h2>
-        </div>
+        <h2>Staff Ranking</h2>
         <button class="bento-pill-btn" type="button" data-go-page="staff">Semua <i data-lucide="arrow-right"></i></button>
       </div>
       <div class="horizontal-bars" id="summaryStaffBars"></div>

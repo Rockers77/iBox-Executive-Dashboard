@@ -1,18 +1,70 @@
 <section class="page" id="page-payment" data-page-section="payment">
-  <div class="page-heading"><div><div class="eyebrow">FINANCE / PAYMENT MONITORING</div><h1>Payment <span class="heading-accent">overview.</span></h1><p>Monitor payment method, Type 2, dan performa financing berdasarkan Data Payment.</p></div><div class="heading-meta"><span class="live-pulse"></span><span>Source connected</span></div></div>
-  <div class="panel payment-filter-panel"><div><div class="panel-kicker">PAYMENT FILTER</div><h2>Payment type selection</h2><p class="panel-subtitle">Filter PAYMENT dan TYPE 2 dapat digunakan bersamaan.</p></div><div class="payment-filter-controls"><label class="field-compact"><span>Payment</span><select id="paymentMethodFilter"><option value="">All methods</option></select></label><label class="field-compact"><span>Type 2</span><select id="paymentTypeFilter"><option value="">All Type 2</option></select></label></div></div>
+  <div class="page-heading">
+    <div><h1>Payment<span class="heading-accent">.</span></h1></div>
+    <div class="heading-meta"><span class="live-pulse"></span><span>Live</span></div>
+  </div>
+  <div class="panel payment-filter-panel">
+    <h2>Filter</h2>
+    <div class="payment-filter-controls">
+      <label class="field-compact"><span>Payment</span><select id="paymentMethodFilter"><option value="">Semua</option></select></label>
+      <label class="field-compact"><span>Type 2</span><select id="paymentTypeFilter"><option value="">Semua</option></select></label>
+    </div>
+  </div>
   <div class="kpi-grid compact-kpis" id="paymentKpis"></div>
   <div class="dashboard-grid">
-    <article class="panel span-5 payment-distribution-panel"><div class="panel-head"><div><div class="panel-kicker">PAYMENT DISTRIBUTION</div><h2>Methods by amount</h2><p class="panel-subtitle">Komposisi nominal berdasarkan metode pembayaran.</p><span class="chart-purpose-tag mix">KOMPOSISI · NOMINAL</span></div></div><div class="chart-area chart-donut"><canvas id="paymentPageDonut"></canvas><div class="chart-empty hidden">No payment distribution.</div></div><div class="mini-legend vertical-legend" id="paymentPageLegend"></div></article>
-    <article class="panel span-7 payment-trend-panel"><div class="panel-head"><div><div class="panel-kicker">PAYMENT ACTIVITY</div><h2>Daily payment trend</h2><span class="chart-purpose-tag trend">TREN WAKTU · HARIAN</span><p class="panel-subtitle">Amount recorded per transaction date and selected filters</p></div></div><div class="chart-area chart-large"><canvas id="paymentTrendChart"></canvas><div class="chart-empty hidden">No payment activity.</div></div></article>
+    <article class="panel span-5 payment-distribution-panel">
+      <div class="panel-head"><h2>Komposisi Metode</h2></div>
+      <div class="chart-area chart-donut"><canvas id="paymentPageDonut"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="mini-legend vertical-legend" id="paymentPageLegend"></div>
+    </article>
+    <article class="panel span-7 payment-trend-panel">
+      <div class="panel-head"><h2>Tren Harian</h2></div>
+      <div class="chart-area chart-large"><canvas id="paymentTrendChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+    </article>
   </div>
   <div class="dashboard-grid payment-mix-trend-section">
-    <article class="panel span-12"><div class="panel-head"><div><div class="panel-kicker">CREDIT / LEASING SHARE</div><h2>Tren porsi kredit</h2><p class="panel-subtitle">Porsi nominal transaksi kredit/leasing terhadap total payment harian</p></div></div><div class="chart-area chart-medium"><canvas id="paymentFinancingShareChart"></canvas><div class="chart-empty hidden">Belum ada data kredit/leasing untuk menghitung porsi harian.</div></div></article>
+    <article class="panel span-12">
+      <div class="panel-head"><h2>Porsi Kredit &amp; Financing</h2></div>
+      <div class="chart-area chart-medium"><canvas id="paymentFinancingShareChart"></canvas><div class="chart-empty hidden">Belum ada data.</div></div>
+    </article>
   </div>
   <div class="dashboard-grid financing-section">
-    <article class="panel span-12"><div class="panel-head"><div><div class="panel-kicker">FINANCING PERFORMANCE</div><h2>Financing Share &amp; Revenue</h2><p class="panel-subtitle">Share dan revenue masing-masing provider financing berdasarkan transaksi MTD</p></div><span class="status-pill neutral" id="financingPeriodLabel">—</span></div><div class="kpi-grid compact-kpis financing-kpis" id="financingKpis"></div><div class="financing-donut-layout"><div class="financing-donut-wrap"><canvas id="financingDonut" aria-label="Financing share per provider"></canvas><div class="financing-donut-center"><strong id="financingDonutTotal">—</strong><span>Total Revenue Financing</span></div></div><div class="financing-share-legend" id="financingDonutLegend"><div class="loading-panel">Loading financing comparison…</div></div></div><div class="financing-insights" id="financingInsights"></div><p class="panel-subtitle financing-gap-note" id="financingGapNote"></p></article>
+    <article class="panel span-12">
+      <div class="panel-head"><h2>Financing</h2><span class="status-pill neutral" id="financingPeriodLabel">—</span></div>
+      <div class="kpi-grid compact-kpis financing-kpis" id="financingKpis"></div>
+      <div class="financing-donut-layout">
+        <div class="financing-donut-wrap">
+          <canvas id="financingDonut" aria-label="Financing share per provider"></canvas>
+          <div class="financing-donut-center"><strong id="financingDonutTotal">—</strong><span>Total Financing</span></div>
+        </div>
+        <div class="financing-share-legend" id="financingDonutLegend"><div class="loading-panel">Memuat…</div></div>
+      </div>
+      <div class="financing-insights" id="financingInsights"></div>
+      <p class="hidden" id="financingGapNote"></p>
+    </article>
   </div>
   <div class="dashboard-grid">
-    <article class="panel span-12 table-panel"><div class="panel-head table-panel-head"><div><div class="panel-kicker">TRANSACTION LOG</div><h2>Payment transactions</h2><p class="panel-subtitle" id="paymentTableMeta">—</p></div><div class="table-tools"><div class="table-search"><i data-lucide="search"></i><input type="search" id="paymentSearch" placeholder="Search payment…"></div><button class="btn btn-ghost btn-small" id="exportPayment"><i data-lucide="download"></i> Export CSV</button></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Order / POS</th><th>Payment</th><th>Type 2</th><th>Bank / Issuer</th><th>Amount</th></tr></thead><tbody id="paymentTableBody"><tr><td colspan="6" class="table-empty">Loading transactions…</td></tr></tbody></table></div><div class="table-footer"><span id="paymentPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="paymentPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="paymentNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button></div></div></article>
+    <article class="panel span-12 table-panel">
+      <div class="panel-head table-panel-head">
+        <div><h2>Transaksi</h2><p class="panel-subtitle" id="paymentTableMeta">—</p></div>
+        <div class="table-tools">
+          <div class="table-search"><i data-lucide="search"></i><input type="search" id="paymentSearch" placeholder="Cari transaksi…"></div>
+          <button class="btn btn-ghost btn-small" id="exportPayment"><i data-lucide="download"></i> CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Tanggal</th><th>POS</th><th>Payment</th><th>Type 2</th><th>Bank / Issuer</th><th>Nominal</th></tr></thead>
+          <tbody id="paymentTableBody"><tr><td colspan="6" class="table-empty">Memuat…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="paymentPaginationLabel">—</span>
+        <div class="pagination-controls">
+          <button class="icon-btn subtle" id="paymentPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button>
+          <button class="icon-btn subtle" id="paymentNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+    </article>
   </div>
 </section>

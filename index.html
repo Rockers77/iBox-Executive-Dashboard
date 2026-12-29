@@ -1066,19 +1066,55 @@
     const empty = canvas.parentElement.querySelector('.chart-empty');
     if (!data.length) { if (empty) empty.classList.remove('hidden'); return; }
     if (empty) empty.classList.add('hidden');
+    const total = data.reduce((s, x) => s + Number(x.value || 0), 0);
     state.charts[key] = new Chart(canvas.getContext('2d'), {
       type: 'doughnut',
       data: {
         labels: data.map((x) => x.label),
-        datasets: [{ data: data.map((x) => x.value), backgroundColor: data.map((_, i) => PALETTE[i % PALETTE.length]), borderColor: '#171717', borderWidth: 3, hoverOffset: 5 }]
+        datasets: [{ data: data.map((x) => x.value), backgroundColor: data.map((_, i) => PALETTE[i % PALETTE.length]), borderColor: '#171717', borderWidth: 3, hoverOffset: 6 }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         cutout: '68%',
+        onHover: (event, elements) => {
+          if (canvasId !== 'categoryDonut') return;
+          const centerVal = $('categoryDonutTotal');
+          const centerSub = centerVal && centerVal.nextElementSibling;
+          const rows = document.querySelectorAll('#categoryDonutLegend .bento-leg-row');
+          if (elements && elements.length) {
+            const idx = elements[0].index;
+            const item = data[idx];
+            if (item && centerVal) {
+              centerVal.textContent = compactMoney(item.value);
+              if (centerSub) centerSub.textContent = item.label + ' · ' + formatPercent(total ? Number(item.value) / total : 0);
+            }
+            rows.forEach((r, i) => {
+              r.classList.toggle('is-active', i === idx);
+              r.classList.toggle('is-dim', i !== idx);
+            });
+          } else {
+            if (centerVal) centerVal.textContent = compactMoney(total);
+            if (centerSub) centerSub.textContent = 'Omzet';
+            rows.forEach((r) => { r.classList.remove('is-active', 'is-dim'); });
+          }
+        },
         plugins: {
           legend: { display: false },
-          tooltip: { backgroundColor: '#252529', borderColor: 'rgba(255,255,255,.13)', borderWidth: 1, padding: 10, titleColor: '#fff', bodyColor: '#ddd', callbacks: { label: (ctx) => ' ' + ctx.label + ': ' + money(ctx.parsed) } }
+          tooltip: {
+            backgroundColor: '#1c1c22',
+            borderColor: 'rgba(255,255,255,.14)',
+            borderWidth: 1,
+            padding: 10,
+            titleColor: '#fff',
+            bodyColor: '#ddd',
+            callbacks: {
+              label: (ctx) => {
+                const share = total ? formatPercent(Number(ctx.parsed || 0) / total) : '0%';
+                return ' ' + ctx.label + ': ' + money(ctx.parsed) + ' (' + share + ')';
+              }
+            }
+          }
         }
       }
     });
@@ -1528,20 +1564,104 @@
     $('achievementMeta').innerHTML = 'Target: <strong>' + (target.target == null ? '—' : compactMoney(target.target)) + '</strong> · Sisa <strong>' + (target.target == null ? '—' : compactMoney(Math.max(0, Number(target.target) - Number(target.actual || 0)))) + '</strong>';
   }
 
+  /* ------------------------------------------------ Shared Dashboard Floating Tooltip */
+  function getDashTooltipEl() {
+    let el = $('dashChartTooltip');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'dashChartTooltip';
+      el.className = 'dash-chart-tooltip';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function positionDashTooltip(el, ev) {
+    if (!ev) return;
+    const pad = 14;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const rect = el.getBoundingClientRect();
+    let x = (ev.clientX || 0) + 14;
+    let y = (ev.clientY || 0) - rect.height - 14;
+    if (x + rect.width + pad > vw) x = (ev.clientX || 0) - rect.width - 14;
+    if (x < pad) x = pad;
+    if (y < pad) y = (ev.clientY || 0) + 18;
+    if (y + rect.height + pad > vh) y = vh - rect.height - pad;
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = Math.round(y) + 'px';
+  }
+
+  function showDashTooltip(ev, info) {
+    const el = getDashTooltipEl();
+    const dot = info.color ? '<i class="tt-dot" style="background:' + escapeHtml(info.color) + '"></i>' : '';
+    el.innerHTML =
+      '<div class="tt-title">' + dot + '<span>' + escapeHtml(info.title || '') + '</span></div>' +
+      '<div class="tt-val">' + escapeHtml(info.value || '') + '</div>' +
+      (info.sub ? '<div class="tt-sub">' + escapeHtml(info.sub) + '</div>' : '');
+    el.classList.add('visible');
+    positionDashTooltip(el, ev);
+  }
+
+  function moveDashTooltip(ev) {
+    const el = $('dashChartTooltip');
+    if (el && el.classList.contains('visible')) positionDashTooltip(el, ev);
+  }
+
+  function hideDashTooltip() {
+    const el = $('dashChartTooltip');
+    if (el) el.classList.remove('visible');
+  }
+
   function renderDashboardCategoryLegend(points, totalSales) {
     const node = $('categoryDonutLegend');
     const center = $('categoryDonutTotal');
+    const centerSub = center && center.nextElementSibling;
     const rows = (points || []).filter((x) => Number(x.value) > 0);
     const total = rows.reduce((sum, x) => sum + Number(x.value || 0), 0);
     if (center) center.textContent = compactMoney(total || totalSales || 0);
+    if (centerSub) centerSub.textContent = 'Omzet';
     if (!node) return;
-    node.innerHTML = rows.slice(0, 5).map((x, i) => {
+    const visible = rows.slice(0, 5);
+    node.innerHTML = visible.map((x, i) => {
       const share = total ? Number(x.value || 0) / total : 0;
-      return '<div class="bento-leg-row">' +
+      return '<div class="bento-leg-row" data-cat-idx="' + i + '">' +
         '<i class="bento-leg-dot" style="background:' + PALETTE[i % PALETTE.length] + '"></i>' +
         '<div class="bento-leg-info"><strong>' + escapeHtml(x.label) + '</strong><small>' + compactMoney(x.value) + '</small></div>' +
         '<span class="bento-leg-pct">' + formatPercent(share) + '</span></div>';
     }).join('') || '<div class="empty-inline">Belum ada data kontribusi kategori.</div>';
+
+    const legRows = node.querySelectorAll('.bento-leg-row');
+    legRows.forEach((row) => {
+      const idx = Number(row.dataset.catIdx);
+      const item = visible[idx];
+      if (!item) return;
+      row.addEventListener('mouseenter', () => {
+        legRows.forEach((r, i) => {
+          r.classList.toggle('is-active', i === idx);
+          r.classList.toggle('is-dim', i !== idx);
+        });
+        if (center) center.textContent = compactMoney(item.value);
+        if (centerSub) centerSub.textContent = item.label + ' · ' + formatPercent(total ? Number(item.value) / total : 0);
+        const ch = state.charts.categoryDonut;
+        if (ch && ch.setActiveElements) {
+          ch.setActiveElements([{ datasetIndex: 0, index: idx }]);
+          if (ch.tooltip && ch.tooltip.setActiveElements) ch.tooltip.setActiveElements([{ datasetIndex: 0, index: idx }], { x: 0, y: 0 });
+          ch.update('none');
+        }
+      });
+      row.addEventListener('mouseleave', () => {
+        legRows.forEach((r) => r.classList.remove('is-active', 'is-dim'));
+        if (center) center.textContent = compactMoney(total || totalSales || 0);
+        if (centerSub) centerSub.textContent = 'Omzet';
+        const ch = state.charts.categoryDonut;
+        if (ch && ch.setActiveElements) {
+          ch.setActiveElements([]);
+          if (ch.tooltip && ch.tooltip.setActiveElements) ch.tooltip.setActiveElements([], { x: 0, y: 0 });
+          ch.update('none');
+        }
+      });
+    });
   }
 
   /* ------------------------------------------------ Revision 5 Bento Renderers */
@@ -1555,10 +1675,11 @@
     return '<span class="' + cls + '">' + arr + ' ' + Math.abs(n).toFixed(1).replace('.', ',') + '%</span><span>' + escapeHtml(suffix || '') + '</span>';
   }
 
-  function buildParticleWaveSvg(series) {
-    const vals = series.length ? series : [3, 5, 4, 8, 6, 9, 7, 10, 8, 12];
+  function buildParticleWaveSvg(dailyPts) {
+    const src = dailyPts.length ? dailyPts : [3, 5, 4, 8, 6, 9, 7, 10, 8, 12].map((v, i) => ({ label: 'Hari ' + (i + 1), value: v }));
+    const vals = src.map((x) => x.value);
     const max = Math.max(1, ...vals);
-    const cols = 38, dots = [];
+    const cols = 38, dots = [], hits = [];
     for (let i = 0; i < cols; i++) {
       const idx = Math.min(vals.length - 1, Math.floor((i / (cols - 1)) * (vals.length - 1)));
       const norm = vals[idx] / max;
@@ -1571,11 +1692,19 @@
         dots.push('<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (j === 0 ? '1.6' : '1.15') + '" fill="' + col + '" fill-opacity="' + op + '"/>');
       }
     }
-    return '<svg viewBox="0 0 220 56" preserveAspectRatio="none">' + dots.join('') + '</svg>';
+    const stepW = 220 / Math.max(1, src.length);
+    src.forEach((pt, i) => {
+      const gx = (i * stepW + stepW / 2).toFixed(1);
+      hits.push('<rect class="kpi-hit" x="' + (i * stepW).toFixed(1) + '" y="0" width="' + Math.max(4, stepW).toFixed(1) + '" height="56" fill="transparent" data-tt-title="' + escapeHtml(pt.label) + '" data-tt-val="' + escapeHtml(compactMoney(pt.value)) + '" data-tt-sub="Omzet harian" data-tt-col="#57c8e9" data-guide-x="' + gx + '"/>');
+    });
+    return '<svg viewBox="0 0 220 56" preserveAspectRatio="none">' + dots.join('') +
+      '<line class="kpi-guide" x1="0" y1="2" x2="0" y2="54" stroke="rgba(198,166,240,.6)" stroke-width="1.2" stroke-dasharray="2 2"/>' +
+      hits.join('') + '</svg>';
   }
 
-  function buildAreaWaveSvg(series, color) {
-    const vals = series.length >= 2 ? series : [4, 7, 5, 9, 6, 10, 8];
+  function buildAreaWaveSvg(dailyPts, color) {
+    const src = dailyPts.length >= 2 ? dailyPts : [4, 7, 5, 9, 6, 10, 8].map((v, i) => ({ label: 'Hari ' + (i + 1), value: v }));
+    const vals = src.map((x) => x.value);
     const max = Math.max(1, ...vals), W = 160, H = 54;
     const pts = vals.map((v, i) => [(i / (vals.length - 1)) * W, H - 6 - (v / max) * (H - 14)]);
     let d = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
@@ -1584,26 +1713,37 @@
       d += ' C ' + cx + ' ' + pts[i - 1][1].toFixed(1) + ', ' + cx + ' ' + pts[i][1].toFixed(1) + ', ' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
     }
     const area = d + ' L ' + W + ' ' + H + ' L 0 ' + H + ' Z';
+    const stepW = W / Math.max(1, src.length);
+    const hits = src.map((pt, i) =>
+      '<rect class="kpi-hit" x="' + (i * stepW).toFixed(1) + '" y="0" width="' + Math.max(4, stepW).toFixed(1) + '" height="' + H + '" fill="transparent" data-tt-title="' + escapeHtml(pt.label) + '" data-tt-val="' + escapeHtml(compactMoney(pt.value)) + '" data-tt-sub="Tren omzet harian" data-tt-col="' + color + '" data-guide-x="' + pts[i][0].toFixed(1) + '" data-guide-y="' + pts[i][1].toFixed(1) + '"/>'
+    ).join('');
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
       '<defs><linearGradient id="bAreaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + color + '" stop-opacity=".42"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>' +
-      '<path d="' + area + '" fill="url(#bAreaG)"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/></svg>';
+      '<path d="' + area + '" fill="url(#bAreaG)"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/>' +
+      '<line class="kpi-guide" x1="0" y1="2" x2="0" y2="' + H + '" stroke="rgba(118,230,170,.55)" stroke-width="1" stroke-dasharray="2 2"/>' +
+      '<circle class="kpi-guide kpi-guide-dot" cx="0" cy="0" r="3.2" fill="#f5f5f7" stroke="' + color + '" stroke-width="1.8"/>' +
+      hits + '</svg>';
   }
 
-  function buildDotSparkSvg(series, color) {
-    const vals = (series.length >= 2 ? series : [5, 7, 6, 8, 7, 9, 8]).slice(-8);
+  function buildDotSparkSvg(dailyPts, color) {
+    const src = (dailyPts.length >= 2 ? dailyPts : [5, 7, 6, 8, 7, 9, 8].map((v, i) => ({ label: 'Hari ' + (i + 1), value: v }))).slice(-8);
+    const vals = src.map((x) => x.value);
     const max = Math.max(1, ...vals), min = Math.min(...vals), span = Math.max(1, max - min), W = 160, H = 50;
     const pts = vals.map((v, i) => [8 + (i / Math.max(1, vals.length - 1)) * (W - 16), H - 10 - ((v - min) / span) * (H - 22)]);
     const poly = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-    const dots = pts.map((p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#f5f5f7" stroke="' + color + '" stroke-width="1.5"/>').join('');
+    const dots = pts.map((p, i) =>
+      '<circle class="kpi-dot-pt" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="#f5f5f7" stroke="' + color + '" stroke-width="1.5" data-tt-title="' + escapeHtml(src[i].label) + '" data-tt-val="' + escapeHtml(compactMoney(src[i].value)) + '" data-tt-sub="Omzet 8 hari terakhir" data-tt-col="' + color + '"/>'
+    ).join('');
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><polyline points="' + poly + '" fill="none" stroke="' + color + '" stroke-width="1.75" stroke-opacity=".85"/>' + dots + '</svg>';
   }
 
-  function buildMiniGaugeSvg(ratio) {
+  function buildMiniGaugeSvg(ratio, actual, goal) {
     const p = Math.max(0, Math.min(1, Number(ratio || 0)));
     const r = 34, cx = 56, cy = 46, circ = Math.PI * r, dash = (p * circ).toFixed(1);
     const angle = Math.PI - p * Math.PI;
     const nx = (cx + Math.cos(angle) * 24).toFixed(1), ny = (cy - Math.sin(angle) * 24).toFixed(1);
-    return '<svg viewBox="0 0 112 52">' +
+    const sub = goal ? compactMoney(actual) + ' dari ' + compactMoney(goal) : 'Target belum tersedia';
+    return '<svg viewBox="0 0 112 52" class="kpi-hit" data-tt-title="Achievement MTD" data-tt-val="' + Math.round(p * 100) + '%" data-tt-sub="' + escapeHtml(sub) + '" data-tt-col="#c6a6f0">' +
       '<defs><linearGradient id="bGaugeG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a98bf9"/><stop offset="55%" stop-color="#57c8e9"/><stop offset="100%" stop-color="#76e6aa"/></linearGradient></defs>' +
       '<path d="M 22 46 A 34 34 0 0 1 90 46" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="9" stroke-linecap="round"/>' +
       '<path d="M 22 46 A 34 34 0 0 1 90 46" fill="none" stroke="url(#bGaugeG)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>' +
@@ -1611,10 +1751,50 @@
       '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#c6a6f0"/></svg>';
   }
 
+  function bindBentoKpiInteractions(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-tt-title]').forEach((el) => {
+      el.addEventListener('mouseenter', (ev) => {
+        showDashTooltip(ev, {
+          title: el.dataset.ttTitle,
+          value: el.dataset.ttVal,
+          sub: el.dataset.ttSub,
+          color: el.dataset.ttCol
+        });
+        const svg = el.closest('svg');
+        if (svg && el.dataset.guideX) {
+          const line = svg.querySelector('line.kpi-guide');
+          if (line) {
+            line.setAttribute('x1', el.dataset.guideX);
+            line.setAttribute('x2', el.dataset.guideX);
+            line.classList.add('is-active');
+          }
+          const dot = svg.querySelector('circle.kpi-guide-dot');
+          if (dot && el.dataset.guideY) {
+            dot.setAttribute('cx', el.dataset.guideX);
+            dot.setAttribute('cy', el.dataset.guideY);
+            dot.classList.add('is-active');
+          }
+        }
+      });
+      el.addEventListener('mousemove', moveDashTooltip);
+      el.addEventListener('mouseleave', () => {
+        hideDashTooltip();
+        const svg = el.closest('svg');
+        if (svg) svg.querySelectorAll('.kpi-guide').forEach((g) => g.classList.remove('is-active'));
+      });
+    });
+  }
+
   function renderBentoDashboardKpis(data, current, dailyAverage, monthDiff, monthPct, monthLabel, target) {
     const container = $('dashboardKpis');
     if (!container) return;
-    const daily = (data.charts && data.charts.dailyComparison || []).filter((x) => x.actual != null).map((x) => Number(x.actual || 0));
+    const dailyPts = (data.charts && data.charts.dailyComparison || [])
+      .filter((x) => x.actual != null)
+      .map((x, idx) => ({
+        label: x.label || x.date || ('Hari ' + (idx + 1)),
+        value: Number(x.actual || 0)
+      }));
     const tx = Number(data.summary.transactionCount || 0);
     const qty = Number(data.summary.quantity || data.summary.totalQuantity || 0);
     const avgTx = Number(data.summary.averageTransactionValue || (tx ? current / tx : 0));
@@ -1632,34 +1812,38 @@
     }
 
     // Equalizer bars from last 8 days
-    const eqSrc = (daily.length ? daily : [4, 7, 5, 9, 8, 6, 10, 7]).slice(-8);
-    const eqMax = Math.max(1, ...eqSrc);
-    const eqHtml = eqSrc.map((v) => '<span style="height:' + Math.max(20, Math.round(v / eqMax * 100)) + '%"></span>').join('');
+    const eqSrc = (dailyPts.length ? dailyPts : [4, 7, 5, 9, 8, 6, 10, 7].map((v, i) => ({ label: 'Hari ' + (i + 1), value: v }))).slice(-8);
+    const eqMax = Math.max(1, ...eqSrc.map((x) => x.value));
+    const eqHtml = eqSrc.map((pt) =>
+      '<span style="height:' + Math.max(20, Math.round(pt.value / eqMax * 100)) + '%" data-tt-title="' + escapeHtml(pt.label) + '" data-tt-val="' + escapeHtml(compactMoney(pt.value)) + '" data-tt-sub="Aktivitas 8 hari terakhir" data-tt-col="#76e6aa"></span>'
+    ).join('');
+
+    const txSub = txChange == null ? 'Periode aktif' : (txChange >= 0 ? 'Naik ' : 'Turun ') + Math.abs(Number(txChange)).toFixed(1).replace('.', ',') + '% vs periode lalu';
 
     container.innerHTML = [
       '<article class="bento-kpi bento-kpi-hero">' +
         '<div><div class="bento-kpi-head"><span>Omzet Berjalan (' + escapeHtml(data.metric) + ')</span><span class="bento-live-pill"><i></i>Live</span></div>' +
         '<div class="bento-kpi-val">' + compactMoney(current) + '</div>' +
         '<div class="bento-kpi-delta">' + bentoDeltaHtml(monthPct, monthLabel) + '</div></div>' +
-        '<div class="bento-micro">' + buildParticleWaveSvg(daily) + '</div></article>',
+        '<div class="bento-micro">' + buildParticleWaveSvg(dailyPts) + '</div></article>',
 
       '<article class="bento-kpi">' +
         '<div><div class="bento-kpi-head"><span>Struk POS</span></div>' +
         '<div class="bento-kpi-val">' + formatNumber(tx) + '</div>' +
         '<div class="bento-kpi-delta">' + bentoDeltaHtml(txChange, 'vs periode lalu') + '</div></div>' +
-        '<div class="bento-micro"><div class="bento-dot-matrix">' + dotsHtml + '</div></div></article>',
+        '<div class="bento-micro"><div class="bento-dot-matrix" data-tt-title="Total Struk POS" data-tt-val="' + escapeHtml(formatNumber(tx) + ' struk') + '" data-tt-sub="' + escapeHtml(txSub) + '" data-tt-col="#c6a6f0">' + dotsHtml + '</div></div></article>',
 
       '<article class="bento-kpi">' +
         '<div><div class="bento-kpi-head"><span>Est. Closing</span></div>' +
         '<div class="bento-kpi-val">' + (est == null ? '—' : compactMoney(est)) + '</div>' +
         '<div class="bento-kpi-delta">' + (estPct == null ? '<span class="flat">Target belum ada</span>' : '<span class="' + (estPct >= 1 ? 'up' : 'flat') + '">' + formatPercent(estPct) + '</span><span>dari target</span>') + '</div></div>' +
-        '<div class="bento-micro">' + buildAreaWaveSvg(daily, '#76e6aa') + '</div></article>',
+        '<div class="bento-micro">' + buildAreaWaveSvg(dailyPts, '#76e6aa') + '</div></article>',
 
       '<article class="bento-kpi">' +
         '<div><div class="bento-kpi-head"><span>Avg Struk</span></div>' +
         '<div class="bento-kpi-val">' + compactMoney(avgTx) + '</div>' +
         '<div class="bento-kpi-delta"><span class="flat">Rata-rata / hari ' + compactMoney(dailyAverage) + '</span></div></div>' +
-        '<div class="bento-micro">' + buildDotSparkSvg(daily, '#c6a6f0') + '</div></article>',
+        '<div class="bento-micro">' + buildDotSparkSvg(dailyPts, '#c6a6f0') + '</div></article>',
 
       '<article class="bento-kpi">' +
         '<div><div class="bento-kpi-head"><span>Unit Terjual</span></div>' +
@@ -1671,8 +1855,10 @@
         '<div><div class="bento-kpi-head"><span>Achievement</span></div>' +
         '<div class="bento-kpi-val">' + (target && target.achievement != null ? Math.round(ach * 100) + '%' : '—') + '</div>' +
         '<div class="bento-kpi-delta"><span class="flat">' + escapeHtml(target.monthLabel || 'Target toko') + '</span></div></div>' +
-        '<div class="bento-micro">' + buildMiniGaugeSvg(ach) + '</div></article>'
+        '<div class="bento-micro">' + buildMiniGaugeSvg(ach, current, target && target.target) + '</div></article>'
     ].join('');
+
+    bindBentoKpiInteractions(container);
   }
 
   function renderTargetFlowVisual(target) {
@@ -1707,10 +1893,57 @@
       area += ' C ' + cx + ' ' + revBot[i - 1][1].toFixed(1) + ', ' + cx + ' ' + revBot[i][1].toFixed(1) + ', ' + revBot[i][0] + ' ' + revBot[i][1].toFixed(1);
     }
     area += ' Z';
+
+    const stageMeta = [
+      { title: 'Target Toko', val: goal ? money(goal) : '—', sub: '100% target bulan ini', col: '#a98bf9', x: 52, yTop: mid - h[0], yBot: mid + h[0] },
+      { title: 'Aktual MTD', val: money(actual), sub: goal ? formatPercent(actual / goal) + ' dari target' : 'Omzet berjalan', col: '#7b9df5', x: 140, yTop: mid - h[1], yBot: mid + h[1] },
+      { title: 'Est. Closing', val: est ? money(est) : '—', sub: goal && est ? formatPercent(est / goal) + ' proyeksi akhir bulan' : 'Run-rate saat ini', col: '#57c8e9', x: 280, yTop: mid - h[2], yBot: mid + h[2] },
+      { title: 'Sisa Target', val: goal ? money(remain) : '—', sub: goal ? formatPercent(remain / goal) + ' belum tercapai' : 'Belum ada target', col: '#76e6aa', x: 368, yTop: mid - h[3], yBot: mid + h[3] }
+    ];
+
     const guides = xs.slice(1, 3).map((x) => '<line x1="' + x + '" y1="4" x2="' + x + '" y2="106" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 4"/>').join('');
+    const interactiveGuides = stageMeta.map((s, i) =>
+      '<g class="stream-guide" data-stream-guide="' + i + '">' +
+        '<line x1="' + s.x + '" y1="4" x2="' + s.x + '" y2="106" stroke="' + s.col + '" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="3 3"/>' +
+        '<circle cx="' + s.x + '" cy="' + s.yTop.toFixed(1) + '" r="4" fill="#f8fafc" stroke="' + s.col + '" stroke-width="2"/>' +
+        '<circle cx="' + s.x + '" cy="' + s.yBot.toFixed(1) + '" r="4" fill="#f8fafc" stroke="' + s.col + '" stroke-width="2"/>' +
+      '</g>'
+    ).join('');
+    const zones = [
+      { x: 0, w: 96, idx: 0 },
+      { x: 96, w: 114, idx: 1 },
+      { x: 210, w: 114, idx: 2 },
+      { x: 324, w: 96, idx: 3 }
+    ].map((z) => '<rect class="stream-zone" x="' + z.x + '" y="0" width="' + z.w + '" height="110" data-stage-idx="' + z.idx + '"/>').join('');
+
     wrap.innerHTML = '<svg viewBox="0 0 420 110" preserveAspectRatio="none">' +
       '<defs><linearGradient id="bStreamG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#a98bf9" stop-opacity=".9"/><stop offset="48%" stop-color="#57c8e9" stop-opacity=".85"/><stop offset="100%" stop-color="#76e6aa" stop-opacity=".85"/></linearGradient></defs>' +
-      guides + '<path d="' + area + '" fill="url(#bStreamG)"/></svg>';
+      guides + '<path d="' + area + '" fill="url(#bStreamG)"/>' + interactiveGuides + zones + '</svg>';
+
+    const stageEls = document.querySelectorAll('#targetFlowStages .flow-stage');
+    const activateStage = (idx, ev) => {
+      stageEls.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+      wrap.querySelectorAll('.stream-guide').forEach((g) => g.classList.toggle('is-active', Number(g.dataset.streamGuide) === idx));
+      const m = stageMeta[idx];
+      if (m && ev) showDashTooltip(ev, { title: m.title, value: m.val, sub: m.sub, color: m.col });
+    };
+    const clearStage = () => {
+      stageEls.forEach((el) => el.classList.remove('is-active'));
+      wrap.querySelectorAll('.stream-guide').forEach((g) => g.classList.remove('is-active'));
+      hideDashTooltip();
+    };
+
+    wrap.querySelectorAll('.stream-zone').forEach((z) => {
+      const idx = Number(z.dataset.stageIdx);
+      z.addEventListener('mouseenter', (ev) => activateStage(idx, ev));
+      z.addEventListener('mousemove', moveDashTooltip);
+      z.addEventListener('mouseleave', clearStage);
+    });
+    stageEls.forEach((el, idx) => {
+      el.onmouseenter = (ev) => activateStage(idx, ev);
+      el.onmousemove = moveDashTooltip;
+      el.onmouseleave = clearStage;
+    });
   }
 
   function renderStoreHealthHex(data) {
@@ -1726,42 +1959,103 @@
     const catTop = (data.charts && data.charts.categoryDistribution || [])[0];
     const catShare = catTop && data.summary.totalSales ? Math.round((Number(catTop.value) / Number(data.summary.totalSales)) * 100) : 0;
 
-    const metrics = [
-      { label: 'Target MTD', val: Math.min(100, ach), display: ach + '%', col: '#a98bf9' },
-      { label: 'Run-Rate Est', val: Math.min(100, estPct), display: estPct + '%', col: '#c6a6f0' },
-      { label: 'Pace Harian', val: Math.min(100, pace), display: pace + '%', col: '#57c8e9' },
-      { label: 'Share Utama', val: Math.min(100, catShare), display: catShare + '%', col: '#76e6aa' },
-      { label: 'Kanal Bayar', val: Math.min(100, payMethods * 15), display: payMethods + ' aktif', col: '#f5d76d' }
+    const segs = [
+      {
+        col: '#a98bf9', a0: -120, a1: -60, lbl: 'MTD', shortVal: ach + '%',
+        fullLabel: 'Target MTD', display: ach + '%',
+        sub: t.target ? compactMoney(t.actual || 0) + ' dari ' + compactMoney(t.target) : 'Capaian bulan berjalan'
+      },
+      {
+        col: '#57c8e9', a0: -60, a1: 0, lbl: 'Est', shortVal: estPct + '%',
+        fullLabel: 'Run-Rate Est', display: estPct + '%',
+        sub: t.estimate ? 'Proyeksi closing ' + compactMoney(t.estimate) : 'Proyeksi akhir bulan'
+      },
+      {
+        col: '#76e6aa', a0: 0, a1: 60, lbl: 'Pace', shortVal: pace + '%',
+        fullLabel: 'Pace Harian', display: pace + '%',
+        sub: t.pace && t.pace.currentDailyAverage ? 'Rata-rata ' + compactMoney(t.pace.currentDailyAverage) + '/hari' : 'Kecepatan harian'
+      },
+      {
+        col: '#c6a6f0', a0: 60, a1: 120, lbl: 'Mix', shortVal: catShare + '%',
+        fullLabel: 'Share Utama', display: catShare + '%',
+        sub: catTop ? String(catTop.label || '') + ' · ' + compactMoney(catTop.value) : 'Kategori dominan'
+      },
+      {
+        col: '#f5d76d', a0: 120, a1: 180, lbl: 'Pay', shortVal: String(payMethods),
+        fullLabel: 'Kanal Bayar', display: payMethods + ' aktif',
+        sub: payMethods + ' metode pembayaran tercatat'
+      },
+      {
+        col: '#b395f8', a0: 180, a1: 240, lbl: 'Tim', shortVal: String(staffCount),
+        fullLabel: 'Tim Aktif', display: staffCount + ' staff',
+        sub: staffCount + ' staff mencatat transaksi'
+      }
     ];
 
-    const cx = 81, cy = 76, R = 64, rIn = 30;
-    const segs = [
-      { col: '#a98bf9', a0: -120, a1: -60, lbl: 'MTD', v: ach },
-      { col: '#57c8e9', a0: -60, a1: 0, lbl: 'Est', v: estPct },
-      { col: '#76e6aa', a0: 0, a1: 60, lbl: 'Pace', v: pace },
-      { col: '#c6a6f0', a0: 60, a1: 120, lbl: 'Mix', v: catShare },
-      { col: '#f5d76d', a0: 120, a1: 180, lbl: 'Pay', v: payMethods },
-      { col: '#a98bf9', a0: 180, a1: 240, lbl: 'Tim', v: staffCount }
-    ];
+    // Exact apothem-centered geometry so every label sits dead-center inside its trapezoid with zero clipping
+    const cx = 110, cy = 100, R = 88, rIn = 42;
+    const apothemMid = ((R + rIn) * Math.cos(Math.PI / 6)) / 2; // ~56.3px (20px clearance on both inner & outer edges)
     const pt = (deg, rad) => [cx + rad * Math.cos(deg * Math.PI / 180), cy + rad * Math.sin(deg * Math.PI / 180)];
-    const polys = segs.map((s) => {
+
+    const polys = segs.map((s, idx) => {
       const p1 = pt(s.a0, R), p2 = pt(s.a1, R), p3 = pt(s.a1, rIn), p4 = pt(s.a0, rIn);
-      const mid = pt((s.a0 + s.a1) / 2, (R + rIn) / 2 + 2);
-      return '<polygon points="' + [p1, p2, p3, p4].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + s.col + '" fill-opacity=".86" stroke="#171717" stroke-width="2.5"/>' +
-        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] - 3).toFixed(1) + '" text-anchor="middle" fill="#121016" font-size="8.5" font-weight="700">' + s.lbl + '</text>' +
-        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] + 7).toFixed(1) + '" text-anchor="middle" fill="#121016" font-size="9.5" font-weight="800">' + s.v + '</text>';
+      const mid = pt((s.a0 + s.a1) / 2, apothemMid);
+      return '<g class="hex-seg" data-hex-idx="' + idx + '">' +
+        '<polygon points="' + [p1, p2, p3, p4].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + s.col + '" fill-opacity=".90" stroke="#151519" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] - 3.5).toFixed(1) + '" text-anchor="middle" fill="#121016" font-family="Manrope,sans-serif" font-size="10" font-weight="700" pointer-events="none">' + s.lbl + '</text>' +
+        '<text x="' + mid[0].toFixed(1) + '" y="' + (mid[1] + 9.5).toFixed(1) + '" text-anchor="middle" fill="#121016" font-family="Manrope,sans-serif" font-size="11.5" font-weight="800" pointer-events="none">' + s.shortVal + '</text>' +
+      '</g>';
     }).join('');
     const innerPts = [0, 60, 120, 180, 240, 300].map((a) => pt(a, rIn)).map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
 
     hexWrap.innerHTML = '<div class="achievement-gauge hidden" id="achievementGauge"></div>' +
-      '<svg viewBox="0 0 162 152">' + polys +
-      '<polygon points="' + innerPts + '" fill="#171717" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>' +
-      '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" fill="#f5f5f7" font-family="Manrope" font-size="19" font-weight="800">' + ach + '%</text>' +
-      '<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" fill="#a6a6ad" font-size="8.5" font-weight="600">Achievement</text></svg>';
+      '<svg class="bento-hex-svg" viewBox="0 0 220 200" role="img" aria-label="Achievement ' + ach + '%">' + polys +
+      '<polygon points="' + innerPts + '" fill="#151519" stroke="rgba(255,255,255,.12)" stroke-width="1.6"/>' +
+      '<text id="hexCenterVal" x="' + cx + '" y="' + (cy - 1) + '" text-anchor="middle" fill="#f8fafc" font-family="Manrope,sans-serif" font-size="21" font-weight="800">' + ach + '%</text>' +
+      '<text id="hexCenterLbl" x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" fill="#a6a1ab" font-family="Inter,sans-serif" font-size="9.5" font-weight="600">Achievement</text></svg>';
 
-    listWrap.innerHTML = metrics.map((m) =>
-      '<div class="bento-health-row"><i style="background:' + m.col + '"></i><span>' + escapeHtml(m.label) + '</span><strong>' + escapeHtml(m.display) + '</strong></div>'
+    listWrap.innerHTML = segs.map((m, idx) =>
+      '<div class="bento-health-row" data-hex-idx="' + idx + '"><i style="background:' + m.col + '"></i><span>' + escapeHtml(m.fullLabel) + '</span><strong>' + escapeHtml(m.display) + '</strong></div>'
     ).join('');
+
+    const svg = hexWrap.querySelector('.bento-hex-svg');
+    const centerVal = $('hexCenterVal');
+    const centerLbl = $('hexCenterLbl');
+    const segEls = hexWrap.querySelectorAll('.hex-seg');
+    const rowEls = listWrap.querySelectorAll('.bento-health-row');
+
+    const activateHex = (idx, ev) => {
+      const m = segs[idx];
+      if (!m) return;
+      if (svg) svg.classList.add('is-hovering');
+      segEls.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+      rowEls.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+      if (centerVal) centerVal.textContent = m.shortVal;
+      if (centerLbl) centerLbl.textContent = m.fullLabel;
+      if (ev) showDashTooltip(ev, { title: m.fullLabel, value: m.display, sub: m.sub, color: m.col });
+    };
+
+    const clearHex = () => {
+      if (svg) svg.classList.remove('is-hovering');
+      segEls.forEach((el) => el.classList.remove('is-active'));
+      rowEls.forEach((el) => el.classList.remove('is-active'));
+      if (centerVal) centerVal.textContent = ach + '%';
+      if (centerLbl) centerLbl.textContent = 'Achievement';
+      hideDashTooltip();
+    };
+
+    segEls.forEach((el) => {
+      const idx = Number(el.dataset.hexIdx);
+      el.addEventListener('mouseenter', (ev) => activateHex(idx, ev));
+      el.addEventListener('mousemove', moveDashTooltip);
+      el.addEventListener('mouseleave', clearHex);
+    });
+    rowEls.forEach((el) => {
+      const idx = Number(el.dataset.hexIdx);
+      el.addEventListener('mouseenter', (ev) => activateHex(idx, ev));
+      el.addEventListener('mousemove', moveDashTooltip);
+      el.addEventListener('mouseleave', clearHex);
+    });
   }
 
   function renderDashboardTopProducts(rows) {

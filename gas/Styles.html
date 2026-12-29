@@ -1166,7 +1166,18 @@ body.sidebar-collapsed .connection-dot { display: none; }
 .bento-eq-bars span {
   flex: 1; max-width: 7px; border-radius: 999px;
   background: linear-gradient(180deg, var(--mint) 0%, rgba(87,200,233,.35) 100%);
+  cursor: pointer; transition: transform .18s ease, filter .18s ease, opacity .18s ease;
 }
+.bento-eq-bars:hover span { opacity: .48; }
+.bento-eq-bars span:hover { opacity: 1; transform: scaleY(1.08); transform-origin: bottom; filter: brightness(1.22); }
+.bento-micro svg .kpi-hit { cursor: pointer; }
+.bento-micro svg .kpi-dot-pt { transition: r .15s ease, fill .15s ease, stroke-width .15s ease; cursor: pointer; }
+.bento-micro svg .kpi-dot-pt:hover, .bento-micro svg .kpi-dot-pt.is-active { fill: #ffffff; stroke-width: 2.4; }
+.bento-micro svg .kpi-guide { opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+.bento-micro svg .kpi-guide.is-active { opacity: 1; }
+.bento-dot-matrix { cursor: pointer; }
+.bento-dot-matrix span { transition: transform .15s ease, filter .15s ease; }
+.bento-dot-matrix:hover span.on-1, .bento-dot-matrix:hover span.on-2, .bento-dot-matrix:hover span.on-3 { filter: brightness(1.2); }
 
 /* ROW 2: Donut | Stream Flow | Hexagon Health */
 .bento-row-2 {
@@ -1179,15 +1190,22 @@ body.sidebar-collapsed .connection-dot { display: none; }
   display: grid; grid-template-columns: 185px 1fr; gap: 18px; align-items: center;
   min-height: 226px;
 }
-.bento-donut-wrap { position: relative; width: 185px; height: 185px; margin: 0 auto; }
+.bento-donut-wrap { position: relative; width: 185px; height: 185px; margin: 0 auto; cursor: pointer; }
 .bento-donut-center {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; pointer-events: none; text-align: center;
+  padding: 0 18px;
 }
-.bento-donut-center strong { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); }
-.bento-donut-center span { font-size: 11px; color: var(--muted-2); margin-top: 2px; }
-.bento-donut-legend { display: flex; flex-direction: column; gap: 11px; }
-.bento-leg-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.bento-donut-center strong { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); transition: color .18s ease; }
+.bento-donut-center span { font-size: 11px; color: var(--muted-2); margin-top: 2px; max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bento-donut-legend { display: flex; flex-direction: column; gap: 7px; }
+.bento-leg-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+  padding: 5px 8px; margin: 0 -8px; border-radius: 10px; cursor: pointer;
+  transition: background .16s ease, opacity .16s ease;
+}
+.bento-leg-row:hover, .bento-leg-row.is-active { background: rgba(255,255,255,.06); }
+.bento-leg-row.is-dim { opacity: .45; }
 .bento-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .bento-leg-info strong { display: block; font-size: 12.5px; color: var(--text); font-weight: 600; }
 .bento-leg-info small { display: block; font-size: 11px; color: var(--muted-2); margin-top: 1px; }
@@ -1195,16 +1213,25 @@ body.sidebar-collapsed .connection-dot { display: none; }
 
 /* Flow / Stream card */
 .bento-flow-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
-.flow-stage { text-align: center; }
+.flow-stage {
+  text-align: center; padding: 6px 4px; border-radius: 10px; cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
+}
+.flow-stage:hover, .flow-stage.is-active { background: rgba(255,255,255,.055); }
+.flow-stage.is-active .flow-pct { border-color: rgba(198,166,240,.5); color: var(--text); background: rgba(198,166,240,.14); }
 .flow-stage small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-stage strong { display: block; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 800; color: var(--text); margin: 4px 0 6px; white-space: nowrap; }
 .flow-pct {
   display: inline-block; padding: 2px 9px; border-radius: 7px;
   background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.10);
   font-size: 11px; font-weight: 700; color: var(--muted);
+  transition: border-color .16s ease, color .16s ease, background .16s ease;
 }
 .bento-stream-wrap { height: 110px; width: 100%; margin: 6px 0 10px; }
-.bento-stream-wrap svg { width: 100%; height: 100%; display: block; }
+.bento-stream-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.stream-zone { cursor: pointer; fill: transparent; }
+.stream-guide { opacity: 0; transition: opacity .16s ease; pointer-events: none; }
+.stream-guide.is-active { opacity: 1; }
 .bento-mini-track { height: 6px !important; margin: 0 0 12px !important; border-radius: 999px; overflow: hidden; }
 .bento-flow-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1218,14 +1245,73 @@ body.sidebar-collapsed .connection-dot { display: none; }
 .bento-flow-total { font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--mint); white-space: nowrap; }
 
 /* Store Health Hexagon Card */
-.bento-hex-wrap { display: flex; align-items: center; justify-content: center; height: 156px; margin-bottom: 8px; }
-.bento-hex-wrap svg { width: 162px; height: 152px; overflow: visible; }
-.bento-health-list { display: flex; flex-direction: column; gap: 7px; }
-.bento-health-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.bento-hex-wrap { display: flex; align-items: center; justify-content: center; height: 196px; margin-bottom: 6px; }
+.bento-hex-wrap svg { width: 216px; height: 194px; max-width: 100%; overflow: visible; }
+.bento-hex-svg .hex-seg { cursor: pointer; transition: opacity .18s ease, filter .18s ease; }
+.bento-hex-svg.is-hovering .hex-seg { opacity: .42; }
+.bento-hex-svg.is-hovering .hex-seg.is-active { opacity: 1; filter: brightness(1.12); }
+.bento-health-list { display: flex; flex-direction: column; gap: 3px; }
+.bento-health-row {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  padding: 4px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.bento-health-row:hover, .bento-health-row.is-active { background: rgba(255,255,255,.06); color: var(--text); }
 .bento-health-row i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.bento-health-row strong { margin-left: auto; font-family: 'Manrope', sans-serif; color: var(--text); font-size: 12px; }
+.bento-health-row strong { margin-left: auto; font-family: 'Manrope', sans-serif; color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .bento-health-foot { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--muted-2); text-align: center; }
 .bento-health-foot strong { color: var(--text); }
+
+/* Shared Floating Interactive Chart Tooltip */
+.dash-chart-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(22, 22, 27, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  color: #f5f5f7;
+  font-size: 12px;
+  line-height: 1.4;
+  min-width: 132px;
+  max-width: 240px;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity .12s ease, transform .12s ease;
+  font-variant-numeric: tabular-nums;
+}
+.dash-chart-tooltip.visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.dash-chart-tooltip .tt-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 11.5px;
+  color: #f8fafc;
+  margin-bottom: 3px;
+}
+.dash-chart-tooltip .tt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.dash-chart-tooltip .tt-val {
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.dash-chart-tooltip .tt-sub {
+  font-size: 11px;
+  color: #a6a1ab;
+  margin-top: 2px;
+}
 
 /* ROW 3: Top Products | Payment Bubbles | Highlights | Store Insight */
 .bento-row-3 {

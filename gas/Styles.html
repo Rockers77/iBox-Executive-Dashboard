@@ -1528,26 +1528,122 @@ body.sidebar-collapsed .connection-dot { display: none; }
 /* Center-Top Left: KPI Tracking Card */
 .stf-track-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 14px 16px; border-radius: 16px; margin-bottom: 14px;
+  padding: 13px 15px; border-radius: 16px; margin-bottom: 14px;
   background: linear-gradient(135deg, rgba(198,166,240,.95) 0%, rgba(169,139,249,.82) 100%);
   color: #141219;
 }
-.stf-track-hero small { display: block; font-size: 11px; font-weight: 700; opacity: .75; }
-.stf-track-hero strong { display: block; font-family: 'Manrope', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -.7px; line-height: 1.1; margin-top: 2px; }
+.stf-track-hero small { display: block; font-size: 11px; font-weight: 700; opacity: .78; }
+.stf-track-hero strong { display: block; font-family: 'Manrope', sans-serif; font-size: 25px; font-weight: 800; letter-spacing: -.7px; line-height: 1.08; margin-top: 2px; }
+.stf-track-hero-sub { display: block; font-size: 11px; font-weight: 600; opacity: .76; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .stf-track-badge {
   padding: 6px 11px; border-radius: 11px; background: #141219; color: #f5f5f7;
   font-size: 11px; font-weight: 700; white-space: nowrap;
 }
-.stf-track-list { display: flex; flex-direction: column; gap: 10px; }
-.stf-track-item { display: flex; align-items: center; gap: 11px; }
+.stf-track-list { display: flex; flex-direction: column; gap: 11px; }
+.stf-track-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .stf-track-ico {
-  width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center;
   background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); color: var(--blue);
 }
-.stf-track-ico svg { width: 15px; height: 15px; }
-.stf-track-item strong { display: block; font-size: 12.5px; color: var(--text); }
-.stf-track-item small { display: block; font-size: 11px; color: var(--muted-2); }
-.stf-track-pct { margin-left: auto; font-family: 'Manrope', sans-serif; font-size: 12.5px; font-weight: 800; }
+.stf-track-ico svg { width: 14px; height: 14px; }
+.stf-track-meta { min-width: 0; }
+.stf-track-item strong { display: block; font-size: 12.5px; color: var(--text); line-height: 1.25; }
+.stf-track-item small {
+  display: block; font-size: 11px; color: var(--muted-2); margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+}
+.stf-track-bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; margin-top: 5px; }
+.stf-track-bar span { display: block; height: 100%; border-radius: 999px; }
+.stf-track-pct { font-family: 'Manrope', sans-serif; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Dedicated Operator Panel (Indosat, Telkomsel, XL) */
+.stf-op-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.stf-op-chart-wrap {
+  width: 100%;
+  height: 196px;
+}
+.stf-op-chart-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.stf-op-col {
+  cursor: pointer;
+  transition: opacity .16s ease;
+}
+.stf-op-svg.is-hovering .stf-op-col { opacity: .4; }
+.stf-op-svg.is-hovering .stf-op-col.is-active { opacity: 1; }
+.stf-op-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stf-op-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.028);
+  border: 1px solid rgba(255,255,255,.06);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.stf-op-row:hover, .stf-op-row.is-active {
+  background: rgba(255,255,255,.055);
+  border-color: rgba(198,166,240,.26);
+}
+.stf-op-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stf-op-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 12.5px Manrope, sans-serif;
+  color: var(--text);
+}
+.stf-op-name i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.stf-op-pct {
+  font: 800 12.5px Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.stf-op-row-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.stf-op-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.07);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.stf-op-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+@media (max-width: 780px) {
+  .stf-op-grid { grid-template-columns: 1fr; }
+}
 
 /* Center-Top Right: Concentric Category Rings */
 .stf-rings-wrap { display: grid; place-items: center; height: 170px; }

@@ -1706,17 +1706,101 @@
     const boltechQty = boltechKpi && boltechKpi.quantity != null ? formatNumber(boltechKpi.quantity) + ' qty' : 'Insurance';
     const accQty = accKpi && accKpi.quantity != null ? formatNumber(accKpi.quantity) + ' qty' : 'Ecosystem';
 
-    // 2. Center-Top Left: KPI Tracking (featured Overall + top 3 KPIs)
-    const trackIcons = ['smartphone', 'laptop', 'shield-check', 'headphones'];
-    const trackList = kpis.slice(0, 3).map((x, i) => {
+    // 2. Center-Top Left: Progres Target (balanced 4 core highlights, excluding Operators which have their own panel)
+    const opNames = ['indosat', 'telkomsel', 'xl'];
+    const corePriority = ['iphone', 'accessories', 'boltech', 'macbook', 'ipad', 'watch', 'medpoin'];
+    const nonOpKpis = kpis.filter((x) => !opNames.includes(normalizeClientText(x.category)));
+    const orderedCore = nonOpKpis.slice().sort((a, b) => {
+      const ia = corePriority.indexOf(normalizeClientText(a.category));
+      const ib = corePriority.indexOf(normalizeClientText(b.category));
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    const iconForKpi = (cat) => {
+      const k = normalizeClientText(cat);
+      if (k.includes('iphone')) return 'smartphone';
+      if (k.includes('mac')) return 'laptop';
+      if (k.includes('ipad')) return 'tablet';
+      if (k.includes('watch')) return 'watch';
+      if (k.includes('acc')) return 'headphones';
+      if (k.includes('boltech')) return 'shield-check';
+      return 'sparkles';
+    };
+    const trackList = orderedCore.slice(0, 4).map((x) => {
       const pctNum = x.estimatedPercent != null ? Math.round(Number(x.estimatedPercent) * 100) : (x.target > 0 ? Math.round(Number(x.mtd || 0) / Number(x.target) * 100) : 0);
+      const barW = Math.max(4, Math.min(100, pctNum));
       const stL = String(x.status || '').toLowerCase();
       const col = stL.includes('achieve') ? '#76e6aa' : (stL.includes('push') ? '#f5d76d' : '#ef786f');
       const arNote = x.ar != null ? ' · AR ' + formatPercent(x.ar) : '';
-      return '<div class="stf-track-item"><span class="stf-track-ico"><i data-lucide="' + trackIcons[i % trackIcons.length] + '"></i></span>' +
-        '<div><strong>' + escapeHtml(x.category) + '</strong><small>' + compactMoney(x.mtd) + ' / ' + compactMoney(x.target) + escapeHtml(arNote) + '</small></div>' +
+      const subTxt = compactMoney(x.mtd) + ' / ' + compactMoney(x.target) + arNote;
+      return '<div class="stf-track-item">' +
+        '<span class="stf-track-ico"><i data-lucide="' + iconForKpi(x.category) + '"></i></span>' +
+        '<div class="stf-track-meta"><strong>' + escapeHtml(x.category) + '</strong>' +
+          '<small title="' + escapeHtml(subTxt) + '">' + escapeHtml(subTxt) + '</small>' +
+          '<div class="stf-track-bar"><span style="width:' + barW + '%;background:' + col + '"></span></div></div>' +
         '<span class="stf-track-pct" style="color:' + col + '">' + pctNum + '%</span></div>';
     }).join('') || '<div class="empty-inline">Belum ada rincian KPI.</div>';
+
+    // 2b. Dedicated Operator Section (Indosat, Telkomsel, XL) + Interactive Chart
+    const opDefs = [
+      { key: 'indosat', label: 'Indosat', col: '#f5d76d' },
+      { key: 'telkomsel', label: 'Telkomsel', col: '#f87171' },
+      { key: 'xl', label: 'XL', col: '#57c8e9' }
+    ];
+    const opItems = opDefs.map((def) => {
+      const found = kpis.find((x) => normalizeClientText(x.category) === def.key) || {};
+      const mtd = Number(found.mtd || 0);
+      const tgt = Number(found.target || 0);
+      const qty = Number(found.quantity || 0);
+      const pct = found.estimatedPercent != null ? Math.round(Number(found.estimatedPercent) * 100) : (tgt > 0 ? Math.round((mtd / tgt) * 100) : 0);
+      return {
+        label: def.label,
+        col: def.col,
+        mtd: mtd,
+        target: tgt,
+        qty: qty,
+        pct: pct,
+        status: found.status || (tgt > 0 ? 'Kritis' : '—')
+      };
+    });
+    const opTotalMtd = opItems.reduce((s, x) => s + x.mtd, 0);
+    const opTotalQty = opItems.reduce((s, x) => s + x.qty, 0);
+    const opMaxVal = Math.max(1, ...opItems.flatMap((x) => [x.mtd, x.target]));
+
+    const opW = 310, opH = 192, opPadL = 14, opPadR = 14, opPadT = 22, opPadB = 30;
+    const opChartW = opW - opPadL - opPadR;
+    const opChartH = opH - opPadT - opPadB;
+    const opGroupW = opChartW / opItems.length;
+    const opGrid = [0, 0.5, 1].map((f) => {
+      const y = (opPadT + opChartH - f * opChartH).toFixed(1);
+      return '<line x1="' + opPadL + '" y1="' + y + '" x2="' + (opW - opPadR) + '" y2="' + y + '" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/>';
+    }).join('');
+    const opColsSvg = opItems.map((op, idx) => {
+      const cx = opPadL + idx * opGroupW + opGroupW / 2;
+      const bw = 22, gap = 6;
+      const xMtd = cx - bw - gap / 2;
+      const xTgt = cx + gap / 2;
+      const hMtd = Math.max(op.mtd > 0 ? 8 : 3, (op.mtd / opMaxVal) * opChartH);
+      const hTgt = Math.max(op.target > 0 ? 8 : 3, (op.target / opMaxVal) * opChartH);
+      const yMtd = opPadT + opChartH - hMtd;
+      const yTgt = opPadT + opChartH - hTgt;
+      return '<g class="stf-op-col" data-op-idx="' + idx + '">' +
+        '<rect x="' + xTgt.toFixed(1) + '" y="' + yTgt.toFixed(1) + '" width="' + bw + '" height="' + hTgt.toFixed(1) + '" rx="5" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.14)" stroke-width="1"/>' +
+        '<rect x="' + xMtd.toFixed(1) + '" y="' + yMtd.toFixed(1) + '" width="' + bw + '" height="' + hMtd.toFixed(1) + '" rx="5" fill="' + op.col + '" fill-opacity=".9"/>' +
+        '<text x="' + (xMtd + bw / 2).toFixed(1) + '" y="' + (yMtd - 6).toFixed(1) + '" text-anchor="middle" fill="' + op.col + '" font-family="Manrope,sans-serif" font-size="10.5" font-weight="800">' + op.pct + '%</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (opH - 8) + '" text-anchor="middle" fill="#b4afc0" font-family="Manrope,sans-serif" font-size="11" font-weight="700">' + escapeHtml(op.label) + '</text>' +
+        '<rect x="' + (cx - opGroupW / 2 + 4).toFixed(1) + '" y="' + opPadT + '" width="' + (opGroupW - 8).toFixed(1) + '" height="' + (opChartH + 10) + '" fill="transparent"/>' +
+      '</g>';
+    }).join('');
+    const opChartSvg = '<svg class="stf-op-svg" viewBox="0 0 ' + opW + ' ' + opH + '">' + opGrid + opColsSvg + '</svg>';
+
+    const opListHtml = opItems.map((op, idx) => {
+      const barW = Math.max(4, Math.min(100, op.pct));
+      return '<div class="stf-op-row" data-op-idx="' + idx + '">' +
+        '<div class="stf-op-row-top"><span class="stf-op-name"><i style="background:' + op.col + '"></i>' + escapeHtml(op.label) + '</span><span class="stf-op-pct" style="color:' + op.col + '">' + op.pct + '%</span></div>' +
+        '<div class="stf-op-row-sub"><span>' + compactMoney(op.mtd) + ' / ' + compactMoney(op.target) + '</span><span>' + formatNumber(op.qty) + ' unit</span></div>' +
+        '<div class="stf-op-bar"><span style="width:' + barW + '%;background:' + op.col + '"></span></div>' +
+      '</div>';
+    }).join('');
 
     // 3. Center-Top Right: 3 Concentric Category Rings SVG
     const top3Cats = categoryRows.slice(0, 3);
@@ -1781,6 +1865,7 @@
     }).join('') || '<div class="empty-inline">Belum ada data kategori pada periode ini.</div>';
 
     const vsTeamTxt = person.vsTeamAverage == null ? 'Rata-rata tim' : ((person.vsTeamAverage >= 0 ? '+' : '') + formatPercent(person.vsTeamAverage) + ' vs tim');
+    const overallSub = target ? compactMoney(overall.mtd != null ? overall.mtd : person.sales) + ' / ' + compactMoney(target) : compactMoney(person.sales);
 
     host.innerHTML =
       '<div class="stf-topbar">' +
@@ -1822,7 +1907,7 @@
           '<div class="stf-mid-top">' +
             '<article class="panel bento-card">' +
               '<div class="panel-head"><h2>Progres Target</h2><button class="icon-btn subtle" type="button" data-staff-detail="' + escapeHtml(person.name) + '" title="Detail"><i data-lucide="more-horizontal"></i></button></div>' +
-              '<div class="stf-track-hero"><div><small>Overall Revenue</small><strong>' + escapeHtml(estPctTxt) + '</strong></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
+              '<div class="stf-track-hero"><div><small>Overall Revenue</small><strong>' + escapeHtml(estPctTxt) + '</strong><span class="stf-track-hero-sub">' + escapeHtml(overallSub) + '</span></div><span class="stf-track-badge">' + escapeHtml(ovStatus) + '</span></div>' +
               '<div class="stf-track-list">' + trackList + '</div>' +
             '</article>' +
             '<article class="panel bento-card">' +
@@ -1831,6 +1916,14 @@
               '<div class="stf-rings-legend">' + ringLegend + '</div>' +
             '</article>' +
           '</div>' +
+
+          '<article class="panel bento-card" id="staffOperatorPanel">' +
+            '<div class="panel-head"><h2>Operator</h2><span class="bento-sub-badge">' + compactMoney(opTotalMtd) + ' · ' + formatNumber(opTotalQty) + ' unit</span></div>' +
+            '<div class="stf-op-grid">' +
+              '<div class="stf-op-chart-wrap">' + opChartSvg + '</div>' +
+              '<div class="stf-op-list">' + opListHtml + '</div>' +
+            '</div>' +
+          '</article>' +
 
           '<article class="panel bento-card">' +
             '<div class="panel-head"><h2>KPI &amp; Target</h2><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail <i data-lucide="arrow-up-right"></i></button></div>' +
@@ -1855,6 +1948,47 @@
           '</article>' +
         '</div>' +
       '</div>';
+
+    // Bind interactive hover sync for Operator chart & cards
+    const opPanel = $('staffOperatorPanel');
+    if (opPanel) {
+      const opSvg = opPanel.querySelector('.stf-op-svg');
+      const opCols = opPanel.querySelectorAll('.stf-op-col');
+      const opRows = opPanel.querySelectorAll('.stf-op-row');
+      const activateOp = (idx, ev) => {
+        const op = opItems[idx];
+        if (!op) return;
+        if (opSvg) opSvg.classList.add('is-hovering');
+        opCols.forEach((c, i) => c.classList.toggle('is-active', i === idx));
+        opRows.forEach((r, i) => r.classList.toggle('is-active', i === idx));
+        if (ev) {
+          showDashTooltip(ev, {
+            title: op.label + ' · ' + op.pct + '%',
+            value: compactMoney(op.mtd),
+            sub: 'Target ' + compactMoney(op.target) + ' · ' + formatNumber(op.qty) + ' unit',
+            color: op.col
+          });
+        }
+      };
+      const clearOp = () => {
+        if (opSvg) opSvg.classList.remove('is-hovering');
+        opCols.forEach((c) => c.classList.remove('is-active'));
+        opRows.forEach((r) => r.classList.remove('is-active'));
+        hideDashTooltip();
+      };
+      opCols.forEach((el) => {
+        const idx = Number(el.dataset.opIdx);
+        el.addEventListener('mouseenter', (ev) => activateOp(idx, ev));
+        el.addEventListener('mousemove', moveDashTooltip);
+        el.addEventListener('mouseleave', clearOp);
+      });
+      opRows.forEach((el) => {
+        const idx = Number(el.dataset.opIdx);
+        el.addEventListener('mouseenter', (ev) => activateOp(idx, ev));
+        el.addEventListener('mousemove', moveDashTooltip);
+        el.addEventListener('mouseleave', clearOp);
+      });
+    }
 
     refreshIcons();
     animateIn('#staffProfileContent .stf-bento > div > *');

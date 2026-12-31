@@ -1643,6 +1643,24 @@ body.sidebar-collapsed .connection-dot { display: none; }
 @media (max-width: 780px) {
   .stf-op-grid { grid-template-columns: 1fr; }
 }
+.stf-col-mid > .panel:last-child,
+.stf-col-right > .panel:last-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.stf-col-mid > .panel:last-child .stf-op-grid {
+  flex: 1;
+}
+.stf-col-left > .stf-promo-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.stf-kpi-full {
+  margin-top: 16px;
+}
 
 /* Center-Top Right: Concentric Category Rings */
 .stf-rings-wrap { display: grid; place-items: center; height: 170px; }

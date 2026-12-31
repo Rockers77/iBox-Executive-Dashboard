@@ -2685,12 +2685,6 @@
               '<div class="stf-op-list">' + opListHtml + '</div>' +
             '</div>' +
           '</article>' +
-
-          '<article class="panel bento-card">' +
-            '<div class="panel-head"><h2>KPI &amp; Target</h2><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail <i data-lucide="arrow-up-right"></i></button></div>' +
-            '<div class="stf-ruler-head"><span>Kategori</span><span>25%</span><span>50%</span><span>75%</span><span class="hi">100%</span><span>125%+</span></div>' +
-            '<div class="stf-timeline-rows">' + tlRows + '</div>' +
-          '</article>' +
         '</div>' +
 
         '<!-- RIGHT COLUMN -->' +
@@ -2708,7 +2702,13 @@
             '<div class="stf-cat-list">' + catListHtml + '</div>' +
           '</article>' +
         '</div>' +
-      '</div>';
+      '</div>' +
+
+      '<article class="panel bento-card stf-kpi-full">' +
+        '<div class="panel-head"><h2>KPI &amp; Target</h2><button class="bento-pill-btn" type="button" data-staff-detail="' + escapeHtml(person.name) + '">Detail <i data-lucide="arrow-up-right"></i></button></div>' +
+        '<div class="stf-ruler-head"><span>Kategori</span><span>25%</span><span>50%</span><span>75%</span><span class="hi">100%</span><span>125%+</span></div>' +
+        '<div class="stf-timeline-rows">' + tlRows + '</div>' +
+      '</article>';
 
     // Bind interactive hover sync for Operator chart & cards
     const opPanel = $('staffOperatorPanel');

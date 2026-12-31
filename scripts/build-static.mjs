@@ -5,6 +5,7 @@
  *  - assets/gas-engine.js   (browser SpreadsheetApp shim + verbatim gas/Code.gs)
  *  - index.html             (compiled gas/Index.html with static serverCall bridge)
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -411,10 +412,13 @@ ${codeGs}
 `;
 fs.writeFileSync(path.join(ROOT, 'assets', 'gas-engine.js'), engineJs);
 
+const cssHash = crypto.createHash('sha256').update(stylesRaw).digest('hex').slice(0, 8);
+const jsHash = crypto.createHash('sha256').update(engineJs).digest('hex').slice(0, 8);
+
 // 3. Compile gas/Index.html -> root index.html
 let html = readGas('Index.html');
 html = html.replace(/<base target="_top">\s*/i, '');
-html = html.replace(/<\?!=\s*include\('Styles'\);\s*\?>/i, '<link rel="stylesheet" href="./assets/styles.css">');
+html = html.replace(/<\?!=\s*include\('Styles'\);\s*\?>/i, `<link rel="stylesheet" href="./assets/styles.css?v=${cssHash}">`);
 html = html.replace(/<\?!=\s*include\('([^']+)'\);\s*\?>/g, (_, name) => {
   if (name === 'Scripts') {
     let scriptContent = readGas('Scripts.html');
@@ -473,7 +477,7 @@ html = html.replace(/<\?!=\s*include\('([^']+)'\);\s*\?>/g, (_, name) => {
       `const modePrefix = (window.__IBOX_STATIC_ENGINE__ && window.__IBOX_STATIC_ENGINE__.getSyncMode() === 'live-sheets') ? 'Live Sheets · ' : 'Connected · ';
     $('sourceStatus').textContent = modePrefix + formatNumber(data.source.salesRowsRead) + ' sales rows';`
     );
-    return '<script src="./assets/gas-engine.js"></script>\n' + scriptContent;
+    return `<script src="./assets/gas-engine.js?v=${jsHash}"></script>\n` + scriptContent;
   }
   return readGas(name + '.html');
 });

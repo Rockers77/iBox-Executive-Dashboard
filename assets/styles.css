@@ -2439,3 +2439,450 @@ body:has(.splash-screen:not(.is-gone)) {
   .page-heading { flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 16px; }
   .panel { padding: 16px; }
 }
+
+/* ---------------- Stock Redesign (UVentra Architecture · iBox Dark Palette) ---------------- */
+.stock-hero-row {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.05fr) minmax(0, 2.25fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+.stock-hero-intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px;
+}
+.stock-hero-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stock-hero-title-line h1 {
+  margin: 0;
+  font: 800 clamp(28px, 3vw, 38px)/1.05 Manrope, sans-serif;
+  letter-spacing: -0.03em;
+}
+.stock-hero-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stock-hero-controls .select-dark,
+.stock-hero-controls .table-search {
+  width: 100%;
+  min-height: 38px;
+}
+.stock-kpi-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.stock-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.stock-kpi-card:hover {
+  border-color: rgba(198, 166, 240, 0.28);
+}
+.stock-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stock-kpi-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.stock-kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.stock-kpi-icon svg { width: 17px; height: 17px; }
+.stock-kpi-icon.cyan { background: rgba(87, 200, 233, 0.16); color: #57c8e9; }
+.stock-kpi-icon.lavender { background: rgba(198, 166, 240, 0.16); color: #c6a6f0; }
+.stock-kpi-icon.amber { background: rgba(245, 215, 109, 0.16); color: #f5d76d; }
+.stock-kpi-icon.rose { background: rgba(248, 113, 113, 0.16); color: #f87171; }
+.stock-kpi-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.stock-kpi-val {
+  font: 800 clamp(24px, 2.2vw, 30px)/1.08 Manrope, sans-serif;
+  color: var(--text);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+.stock-kpi-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stock-kpi-badge.mint { color: #76e6aa; }
+.stock-kpi-badge.cyan { color: #57c8e9; }
+.stock-kpi-badge.rose { color: #f87171; }
+.stock-kpi-badge.muted { color: var(--muted-2); }
+.stock-kpi-sub {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Middle Row: Inventory Statistics + DOS 1 Toko */
+.stock-mid-row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4.4fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.stock-card {
+  display: flex;
+  flex-direction: column;
+}
+.stock-stats-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stock-stats-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.stock-stats-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.stock-stats-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stock-stats-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.stock-mode-toggle {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.stock-mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.stock-mode-btn.active {
+  background: rgba(198, 166, 240, 0.18);
+  color: #f8fafc;
+}
+.stock-stats-chart {
+  width: 100%;
+  height: 244px;
+  margin-top: 8px;
+}
+.stock-stats-chart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.stock-bar-col {
+  cursor: pointer;
+  transition: opacity .16s ease;
+}
+.stock-stats-svg.is-hovering .stock-bar-col { opacity: 0.42; }
+.stock-stats-svg.is-hovering .stock-bar-col.is-active { opacity: 1; }
+
+/* DOS 1 Toko Radial Tick-Arc Gauge */
+.stock-dos-card {
+  justify-content: space-between;
+}
+.stock-dos-gauge-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  cursor: pointer;
+}
+.stock-dos-gauge-wrap svg {
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+.stock-dos-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+.stock-dos-stat span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted-2);
+}
+.stock-dos-stat strong {
+  display: block;
+  margin-top: 3px;
+  font: 800 17px/1.2 Manrope, sans-serif;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stock-dos-stat.right { text-align: right; }
+
+/* Bottom Row: Prioritas Restock | Alerts & Notifications | Top 10 Product */
+.stock-bottom-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.stock-activity-list,
+.stock-alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stock-activity-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  transition: background .16s ease, border-color .16s ease;
+}
+.stock-activity-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(198, 166, 240, 0.2);
+}
+.stock-act-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.stock-act-icon svg { width: 16px; height: 16px; }
+.stock-act-icon.critical { background: rgba(248, 113, 113, 0.14); color: #f87171; }
+.stock-act-icon.watch { background: rgba(245, 215, 109, 0.14); color: #f5d76d; }
+.stock-act-icon.ok { background: rgba(118, 230, 170, 0.14); color: #76e6aa; }
+.stock-act-body { min-width: 0; }
+.stock-act-body strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stock-act-body small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.stock-act-dos {
+  font: 700 11.5px Manrope, sans-serif;
+  padding: 4px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.stock-act-dos.critical { background: rgba(248, 113, 113, 0.14); color: #fda4af; }
+.stock-act-dos.watch { background: rgba(245, 215, 109, 0.14); color: #fde68a; }
+.stock-act-dos.ok { background: rgba(118, 230, 170, 0.14); color: #86efac; }
+
+/* Alerts & Notifications Rows */
+.stock-alert-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .16s ease, filter .16s ease;
+}
+.stock-alert-row:hover {
+  transform: translateX(2px);
+  filter: brightness(1.08);
+}
+.stock-alert-row.rose { background: rgba(248, 113, 113, 0.085); border-color: rgba(248, 113, 113, 0.16); }
+.stock-alert-row.amber { background: rgba(245, 215, 109, 0.085); border-color: rgba(245, 215, 109, 0.16); }
+.stock-alert-row.cyan { background: rgba(87, 200, 233, 0.085); border-color: rgba(87, 200, 233, 0.16); }
+.stock-alert-row.mint { background: rgba(118, 230, 170, 0.085); border-color: rgba(118, 230, 170, 0.16); }
+.stock-alert-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.stock-alert-icon svg { width: 16px; height: 16px; }
+.stock-alert-row.rose .stock-alert-icon { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+.stock-alert-row.amber .stock-alert-icon { background: rgba(245, 215, 109, 0.18); color: #f5d76d; }
+.stock-alert-row.cyan .stock-alert-icon { background: rgba(87, 200, 233, 0.18); color: #57c8e9; }
+.stock-alert-row.mint .stock-alert-icon { background: rgba(118, 230, 170, 0.18); color: #76e6aa; }
+.stock-alert-copy strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.stock-alert-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.stock-alert-chev {
+  width: 15px;
+  height: 15px;
+  color: var(--muted-2);
+}
+
+/* Top 10 Product with Apple Product Thumbnails */
+.stock-top10-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.stock-top10-item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  transition: background .16s ease, border-color .16s ease;
+}
+.stock-top10-item:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(198, 166, 240, 0.24);
+}
+.stock-top10-thumb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #18181d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  flex: none;
+}
+.stock-top10-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.stock-top10-rank {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(10, 10, 14, 0.84);
+  color: #c6a6f0;
+  font: 800 10px/17px Manrope, sans-serif;
+  text-align: center;
+}
+.stock-top10-info { min-width: 0; }
+.stock-top10-info strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stock-top10-info small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.stock-top10-metric {
+  text-align: right;
+  white-space: nowrap;
+}
+.stock-top10-metric strong {
+  display: block;
+  font: 800 13.5px/1.2 Manrope, sans-serif;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stock-top10-metric small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1180px) {
+  .stock-hero-row { grid-template-columns: 1fr; }
+  .stock-hero-controls { flex-direction: row; }
+  .stock-mid-row { grid-template-columns: 1fr; }
+  .stock-bottom-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .stock-kpi-trio { grid-template-columns: 1fr; }
+  .stock-hero-controls { flex-direction: column; }
+}

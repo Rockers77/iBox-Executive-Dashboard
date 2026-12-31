@@ -1,45 +1,92 @@
 <section class="page" id="page-stock" data-page-section="stock">
-  <div class="page-heading">
-    <div><h1>Stock<span class="heading-accent">.</span></h1></div>
-    <div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Live</span></div>
-  </div>
-  <div class="panel stock-toolbar">
-    <h2>Store</h2>
-    <div class="table-tools">
-      <select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select>
-      <div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Cari SKU / produk…"></div>
+  <!-- TOP ROW: Title & Store Tools + 3 KPI Cards -->
+  <div class="stock-hero-row">
+    <div class="stock-hero-intro">
+      <div class="stock-hero-title-line">
+        <h1>Stock<span class="heading-accent">.</span></h1>
+        <div class="heading-meta"><span class="live-pulse"></span><span id="stockSourceLabel">Live</span></div>
+      </div>
+      <div class="stock-hero-controls">
+        <select id="stockPlantFilter" class="select-dark"><option value="X089">X089 · iBox Lippo Plaza Kendari</option></select>
+        <div class="table-search"><i data-lucide="search"></i><input type="search" id="stockSearch" placeholder="Cari SKU / produk…"></div>
+      </div>
     </div>
+    <div class="stock-kpi-trio" id="stockKpis"></div>
   </div>
-  <div class="kpi-grid compact-kpis" id="stockKpis"></div>
-  <div class="stock-quality-strip" id="stockQualityIndicators" aria-live="polite">
-    <div class="stock-quality-main"><span class="stock-quality-label">SKU Match</span><strong id="stockMatchedCount">—</strong><small class="hidden" id="stockQualityNote"></small></div>
-    <div class="stock-unmatched-badge neutral" id="stockUnmatchedBadge"><i data-lucide="scan-search"></i><span><b id="stockUnmatchedCount">—</b> unmatched</span></div>
+
+  <!-- MIDDLE ROW: Inventory Statistics (7fr) + DOS 1 Toko Gauge (5fr) -->
+  <div class="stock-mid-row">
+    <article class="panel stock-card stock-stats-card">
+      <div class="panel-head stock-stats-head">
+        <h2>Inventory Statistics</h2>
+        <div class="stock-stats-right">
+          <div class="stock-stats-legend">
+            <span><i style="background:#57c8e9"></i>Stok Aktual</span>
+            <span><i style="background:#c6a6f0"></i>Sales 30D</span>
+            <span><i style="background:#f5d76d"></i>Reserved</span>
+          </div>
+          <div class="stock-mode-toggle" id="stockChartModeToggle">
+            <button type="button" class="stock-mode-btn active" data-stock-mode="category">Kategori</button>
+            <button type="button" class="stock-mode-btn" data-stock-mode="sku">Top SKU</button>
+          </div>
+        </div>
+      </div>
+      <div class="stock-stats-chart" id="stockStatsChart"></div>
+    </article>
+
+    <article class="panel stock-card stock-dos-card">
+      <div class="panel-head">
+        <h2>DOS 1 Toko</h2>
+        <span class="bento-sub-badge" id="stockDosWindowLabel">30 Hari</span>
+      </div>
+      <div class="stock-dos-gauge-wrap" id="stockDosGauge"></div>
+      <div class="stock-dos-foot" id="stockDosFoot">
+        <div class="stock-dos-stat"><span>Stok Aktual</span><strong id="stockDosActualVal">—</strong></div>
+        <div class="stock-dos-stat right"><span>Sales 30D</span><strong id="stockDosSalesVal">—</strong></div>
+      </div>
+    </article>
   </div>
-  <div class="dashboard-grid">
-    <article class="panel span-5">
-      <div class="panel-head"><h2>Kategori Apple</h2></div>
-      <div id="stockBrandBars" class="horizontal-bars"></div>
+
+  <!-- BOTTOM BENTO ROW: Prioritas Restock | Alerts & Notifications | Top 10 Product -->
+  <div class="stock-bottom-row">
+    <article class="panel stock-card">
+      <div class="panel-head">
+        <h2>Prioritas Restock</h2>
+        <span class="bento-sub-badge">DOS ≤ 7h</span>
+      </div>
+      <div class="stock-activity-list" id="stockPriorityList">
+        <div class="empty-inline">Memuat…</div>
+      </div>
     </article>
-    <article class="panel span-7">
-      <div class="panel-head"><div><h2>Ringkasan Inventory</h2><p class="panel-subtitle" id="stockSummaryLabel">—</p></div></div>
-      <div class="stock-summary-note" id="stockSummaryNote"></div>
-      <div class="stock-alert-note" id="stockAlertNote"></div>
-      <div class="stock-top-sellers" id="stockTopSellers"></div>
+
+    <article class="panel stock-card">
+      <div class="panel-head">
+        <h2>Alerts &amp; Notifications</h2>
+      </div>
+      <div class="stock-alerts-list" id="stockAlertsList">
+        <div class="empty-inline">Memuat…</div>
+      </div>
+    </article>
+
+    <article class="panel stock-card">
+      <div class="panel-head">
+        <h2>Top 10 Product</h2>
+        <span class="bento-sub-badge">30 Hari</span>
+      </div>
+      <div class="stock-top10-list" id="stockTopSellers">
+        <div class="empty-inline">Memuat…</div>
+      </div>
     </article>
   </div>
-  <div class="dashboard-grid stock-focus-tables">
-    <article class="panel span-6 table-panel">
-      <div class="panel-head"><h2>Low DOS ≤ 7 Hari</h2></div>
-      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Stok</th><th>DOS</th></tr></thead><tbody id="lowDosTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
-    </article>
-    <article class="panel span-6 table-panel">
-      <div class="panel-head"><h2>Slow Moving</h2></div>
-      <div class="table-scroll"><table class="data-table stock-mini-table"><thead><tr><th>Produk</th><th>Sales 30D</th><th>DOS</th></tr></thead><tbody id="slowMovingTableBody"><tr><td colspan="3" class="table-empty">Memuat…</td></tr></tbody></table></div>
-    </article>
-  </div>
-  <article class="panel table-panel">
-    <div class="panel-head"><h2>Detail Stock</h2></div>
+
+  <!-- FULL DETAIL TABLE -->
+  <article class="panel table-panel" id="stockDetailPanel">
+    <div class="panel-head">
+      <h2>Detail Stock</h2>
+      <span class="bento-sub-badge" id="stockSummaryLabel">—</span>
+    </div>
     <div class="table-scroll"><table class="data-table"><thead><tr><th>Kategori</th><th>Material</th><th>Deskripsi</th><th>Brand</th><th>Sales 30D</th><th>Avg/Hari</th><th>Unrestricted</th><th>Reserved</th><th>Aktual</th><th>DOS</th><th>Status</th><th>UOM</th></tr></thead><tbody id="stockTableBody"><tr><td colspan="12" class="table-empty">Memuat…</td></tr></tbody></table></div>
     <div class="table-footer"><span id="stockPaginationLabel">—</span><div class="pagination-controls"><button class="icon-btn subtle" id="stockPrev" aria-label="Previous page"><i data-lucide="chevron-left"></i></button><button class="icon-btn subtle" id="stockNext" aria-label="Next page"><i data-lucide="chevron-right"></i></button></div></div>
   </article>
 </section>
+

@@ -741,6 +741,7 @@ function getStockData(filters) {
       const key = normalizeProductKey_(r.description);
       const matched = key ? salesByProduct[key] : null;
       const sales30d = matched ? matched.qty : null;
+      const revenue30d = matched ? matched.revenue : 0;
       const avgDailySales = sales30d != null ? Math.max(0, sales30d) / 30 : null;
       const stockUnits = Number(r.actual != null ? r.actual : (r.unrestricted || 0));
       const dos = avgDailySales != null && avgDailySales > 0 ? stockUnits / avgDailySales : null;
@@ -757,6 +758,7 @@ function getStockData(filters) {
       else if (agingDays != null && agingDays >= 90) alert = 'Aging ≥ 90 hari';
       return Object.assign({}, r, {
         sales30d: sales30d,
+        revenue30d: revenue30d,
         avgDailySales: avgDailySales,
         dos: dos,
         salesMatchAvailable: !!matched,
@@ -775,17 +777,50 @@ function getStockData(filters) {
       acc.unrestricted += Number(r.unrestricted || 0);
       acc.reserved += Number(r.reserved || 0);
       acc.actual += Number(r.actual || 0);
+      if (Number(r.actual || 0) <= 0) acc.outOfStock++;
       if (r.dos != null && r.dos <= 7) acc.lowDos++;
+      else if (r.dos != null && r.dos <= 14) acc.watchDos++;
       if (r.slowMoving) acc.slowMoving++;
       if (r.isTopSeller && r.dos != null && r.dos <= 7) acc.topSellerAlerts++;
       if (r.agingDays != null && r.agingDays >= 90) acc.aging90++;
-      if (r.salesMatchAvailable) acc.salesMatched++;
+      if (r.salesMatchAvailable) {
+        acc.salesMatched++;
+        acc.totalSales30d += Number(r.sales30d || 0);
+        acc.totalRevenue30d += Number(r.revenue30d || 0);
+      }
       return acc;
-    }, { items: 0, unrestricted: 0, reserved: 0, actual: 0, lowDos: 0, slowMoving: 0, topSellerAlerts: 0, aging90: 0, salesMatched: 0 });
-    const byCategory = aggregateStockBy_(rows, 'category');
+    }, { items: 0, unrestricted: 0, reserved: 0, actual: 0, outOfStock: 0, lowDos: 0, watchDos: 0, slowMoving: 0, topSellerAlerts: 0, aging90: 0, salesMatched: 0, totalSales30d: 0, totalRevenue30d: 0 });
+    summary.avgDailyStoreSales = summary.totalSales30d > 0 ? summary.totalSales30d / 30 : 0;
+    summary.storeDos = summary.avgDailyStoreSales > 0 ? summary.actual / summary.avgDailyStoreSales : null;
+
+    const catMap = {};
+    rows.forEach(function(r) {
+      const k = r.category || 'Lainnya';
+      if (!catMap[k]) catMap[k] = { label: k, items: 0, actual: 0, unrestricted: 0, reserved: 0, sales30d: 0 };
+      catMap[k].items++;
+      catMap[k].actual += Number(r.actual || 0);
+      catMap[k].unrestricted += Number(r.unrestricted || 0);
+      catMap[k].reserved += Number(r.reserved || 0);
+      if (r.sales30d != null) catMap[k].sales30d += Number(r.sales30d || 0);
+    });
+    const byCategory = Object.keys(catMap).map(function(k) {
+      const c = catMap[k];
+      c.dos = c.sales30d > 0 ? c.actual / (c.sales30d / 30) : null;
+      return c;
+    }).sort(function(a, b) { return b.actual - a.actual; });
+
     const page = Math.max(1, Number(filters.page) || 1), pageSize = clampPageSize_(filters.pageSize || 30);
     const totalRecords = rows.length, totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
-    const topSellers = rows.filter(function(r) { return r.isTopSeller; }).sort(function(a, b) { return Number(b.sales30d || 0) - Number(a.sales30d || 0); }).slice(0, 10);
+    const topSellers = rows.filter(function(r) { return Number(r.sales30d || 0) > 0; })
+      .sort(function(a, b) { return (Number(b.sales30d || 0) - Number(a.sales30d || 0)) || (Number(b.revenue30d || 0) - Number(a.revenue30d || 0)); })
+      .slice(0, 10);
+    const lowDosList = rows.filter(function(r) { return r.dos != null && r.dos <= 7; })
+      .sort(function(a, b) { return Number(a.dos) - Number(b.dos); })
+      .slice(0, 6);
+    const slowMovingList = rows.filter(function(r) { return r.slowMoving; })
+      .sort(function(a, b) { return Number(b.dos || 9999) - Number(a.dos || 9999); })
+      .slice(0, 6);
+
     return {
       ok: true,
       plant: plant,
@@ -793,6 +828,8 @@ function getStockData(filters) {
       summary: summary,
       byCategory: byCategory,
       topSellers: topSellers,
+      lowDosList: lowDosList,
+      slowMovingList: slowMovingList,
       salesWindow: { start: salesStart ? isoDate_(salesStart) : null, end: maxSalesDate ? isoDate_(maxSalesDate) : null, days: 30 },
       agingDataAvailable: stockHistory.available && stockHistory.records.length > 0,
       agingNote: stockHistory.available && stockHistory.records.length ? 'Umur stok dihitung dari tanggal pergerakan terakhir pada Stock History.' : 'Umur stok kalender memerlukan sheet Stock History; indikator slow-moving berbasis DOS tetap dihitung dari penjualan 30 hari jika produk berhasil dicocokkan.',

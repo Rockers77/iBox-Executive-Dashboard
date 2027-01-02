@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="./assets/styles.css?v=1ae4a36a">
+  <link rel="stylesheet" href="./assets/styles.css?v=7483daa0">
 </head>
 <body>
   <!-- Animated Welcome Splash Screen while Google Sheets loads -->
@@ -434,14 +434,17 @@
     </article>
   </div>
 
-  <!-- ROW 4: MoM | 4-Week WoW | Staff Ranking -->
+  <!-- ROW 4: Proper Monthly (MoM) | 4-Week (WoW) | Staff Ranking -->
   <div class="perf-row-4">
     <article class="panel bento-card">
       <div class="panel-head">
-        <h2>Monthly (MoM)</h2>
+        <div>
+          <h2>Monthly (MoM)</h2>
+          <p class="panel-subtitle" id="performanceMomRange">6 bulan terakhir</p>
+        </div>
         <span class="change-pill" id="performanceMomChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="perf-comp-chart" id="performanceMomWrap"></div>
     </article>
 
     <article class="panel bento-card">
@@ -452,7 +455,7 @@
         </div>
         <span class="change-pill" id="performanceWowChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="perf-comp-chart" id="performanceWowWrap"></div>
     </article>
 
     <article class="panel bento-card">
@@ -463,7 +466,30 @@
       <div class="horizontal-bars" id="summaryStaffBars"></div>
     </article>
   </div>
+
+  <!-- ROW 5: Dedicated Store-Wide Performa Operator Panel (Indosat, Telkomsel, XL) -->
+  <article class="panel bento-card perf-op-panel" id="perfOperatorPanel">
+    <div class="panel-head perf-op-head">
+      <div>
+        <h2>Performa Operator</h2>
+        <p class="panel-subtitle" id="perfOperatorSubtitle">Indosat · Telkomsel · XL</p>
+      </div>
+      <div class="perf-op-head-right">
+        <div class="perf-op-legend">
+          <span><i style="background:#f5d76d"></i>Aktual MTD</span>
+          <span><i style="background:rgba(198,166,240,.55)"></i>Est. Closing</span>
+          <span><i style="background:rgba(255,255,255,.22)"></i>Target Store</span>
+        </div>
+        <span class="bento-sub-badge" id="perfOperatorSummaryBadge">—</span>
+      </div>
+    </div>
+    <div class="perf-op-grid">
+      <div class="perf-op-chart-wrap" id="perfOperatorChart"></div>
+      <div class="perf-op-cards" id="perfOperatorCards"></div>
+    </div>
+  </article>
 </section>
+
 
         <section class="page" id="page-staff" data-page-section="staff">
   <div class="page-heading">
@@ -753,7 +779,7 @@
   </div>
 </div>
 
-  <script src="./assets/gas-engine.js?v=f2eb7801"></script>
+  <script src="./assets/gas-engine.js?v=ab4f3e17"></script>
 <script>
 (function () {
   'use strict';
@@ -2315,18 +2341,268 @@
       }
     }
 
+    // Proper Monthly (MoM) multi-month comparison chart (last 6 months)
     if (data.comparison && data.comparison.mom) {
       setChangePill('performanceMomChange', data.comparison.mom.change);
-      drawGroupedBarChart('performanceMomChart', 'performanceMom', [data.comparison.mom.previousLabel, data.comparison.mom.currentLabel], data.comparison.mom.datasets || [{label:'Aktual',data:data.comparison.mom.chart.map(x=>x.value),color:'#c6a6f0'}]);
+      const rawMonths = (data.charts && data.charts.monthlyTrend || []).slice(-6);
+      const monthItems = rawMonths.length >= 2
+        ? rawMonths.map((m, i) => {
+            const prev = i > 0 ? Number(rawMonths[i - 1].value || 0) : null;
+            const val = Number(m.value || 0);
+            const chg = prev && prev > 0 ? ((val - prev) / prev) * 100 : null;
+            const d = new Date(m.month + '-01T00:00:00');
+            const shortLbl = Number.isNaN(d.getTime()) ? m.month : d.toLocaleDateString('id-ID', { month: 'short' });
+            const fullLbl = Number.isNaN(d.getTime()) ? m.month : d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            return {
+              label: shortLbl,
+              subLabel: '',
+              title: fullLbl,
+              value: val,
+              change: chg,
+              detail: chg == null ? 'Periode awal grafik' : ((chg >= 0 ? 'Naik ' : 'Turun ') + Math.abs(chg).toFixed(1).replace('.', ',') + '% MoM')
+            };
+          })
+        : (data.comparison.mom.chart || []).map((x, i, arr) => {
+            const prev = i > 0 ? Number(arr[i - 1].value || 0) : null;
+            const val = Number(x.value || 0);
+            const chg = prev && prev > 0 ? ((val - prev) / prev) * 100 : null;
+            return { label: x.label, subLabel: '', title: x.label, value: val, change: chg, detail: chg == null ? 'Bulan sebelumnya' : ((chg >= 0 ? '+' : '') + chg.toFixed(1).replace('.', ',') + '% MoM') };
+          });
+      if ($('performanceMomRange') && monthItems.length >= 2) {
+        $('performanceMomRange').textContent = monthItems[0].title + ' – ' + monthItems[monthItems.length - 1].title;
+      }
+      renderPerformanceBarTrend('performanceMomWrap', monthItems, '#c6a6f0');
     }
+
+    // Proper 4 Minggu (WoW): 4 individual weeks side-by-side
     if (data.comparison && data.comparison.wow) {
-      setChangePill('performanceWowChange', data.comparison.wow.change);
-      drawGroupedBarChart('performanceWowChart', 'performanceWow', ['4 minggu sebelumnya', '4 minggu terakhir'], [{label:'Sales',data:data.comparison.wow.chart.map(x=>x.value),color:'#b88ee8'}]);
-      $('performanceWowRange').textContent = 'Sebelumnya: ' + data.comparison.wow.previousRange + ' · Terakhir: ' + data.comparison.wow.currentRange;
+      const wow = data.comparison.wow;
+      const latestDelta = wow.latestWeekChange != null ? wow.latestWeekChange : wow.change;
+      setChangePill('performanceWowChange', latestDelta);
+      const weeks = Array.isArray(wow.weeks) && wow.weeks.length ? wow.weeks : [];
+      if ($('performanceWowRange')) {
+        $('performanceWowRange').textContent = weeks.length >= 2
+          ? weeks[0].label + ' – ' + weeks[weeks.length - 1].label + ' (' + weeks[0].range.split(' – ')[0] + ' – ' + weeks[weeks.length - 1].range.split(' – ').pop() + ')'
+          : (wow.currentRange || '4 minggu terakhir');
+      }
+      const weekItems = weeks.map((w) => {
+        const chg = w.change;
+        const chgTxt = chg == null ? '' : ((chg >= 0 ? '↑ ' : '↓ ') + Math.abs(chg).toFixed(1).replace('.', ',') + '% WoW · ');
+        return {
+          label: w.label,
+          subLabel: w.range,
+          title: w.label + ' · ' + w.range,
+          value: Number(w.value || 0),
+          change: chg,
+          detail: chgTxt + formatNumber(w.transactions || 0) + ' struk · ' + formatNumber(w.quantity || 0) + ' unit'
+        };
+      });
+      renderPerformanceBarTrend('performanceWowWrap', weekItems, '#57c8e9');
     }
+
+    // Dedicated Store-Wide Performa Operator (Indosat, Telkomsel, XL)
+    renderPerformanceOperator(data.operatorPerformance);
+
     renderTargetProgress(data.monthlyTarget, 'performance');
     refreshIcons();
     animateIn('#page-executive .perf-kpi-card, #page-executive .bento-card');
+  }
+
+  function renderPerformanceBarTrend(wrapId, items, accentColor) {
+    const wrap = $(wrapId);
+    if (!wrap) return;
+    if (!items || !items.length) {
+      wrap.innerHTML = '<div class="empty-inline">Tidak ada data.</div>';
+      return;
+    }
+    const W = 380, H = 224, padL = 44, padR = 14, padT = 26, padB = items.some((x) => x.subLabel) ? 42 : 30;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const maxVal = Math.max(1, ...items.map((x) => Number(x.value || 0))) * 1.14;
+    const yTicks = 3;
+    const grid = [];
+    for (let i = 0; i <= yTicks; i++) {
+      const v = (maxVal / yTicks) * i;
+      const y = (padT + chartH - (i / yTicks) * chartH).toFixed(1);
+      grid.push(
+        '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/>' +
+        '<text x="' + (padL - 7) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" fill="#7c7786" font-size="9.5" font-family="Inter,sans-serif">' + escapeHtml(i === 0 ? 'Rp0' : compactMoney(v)) + '</text>'
+      );
+    }
+
+    const colW = chartW / items.length;
+    const barW = Math.min(36, Math.max(18, colW * 0.48));
+    const centers = [];
+    const colsHtml = items.map((it, idx) => {
+      const isLast = idx === items.length - 1;
+      const cx = padL + idx * colW + colW / 2;
+      const bh = Math.max(it.value > 0 ? 6 : 2, (Number(it.value || 0) / maxVal) * chartH);
+      const bx = cx - barW / 2;
+      const by = padT + chartH - bh;
+      centers.push([cx, by]);
+      const fillCol = isLast ? accentColor : 'rgba(198,166,240,.28)';
+      const strokeCol = isLast ? accentColor : 'rgba(255,255,255,.12)';
+      const valCol = isLast ? '#f8fafc' : '#a6a1ab';
+      const subShort = it.subLabel ? it.subLabel.replace(/\s+–\s+/, '–').replace(/\s+[A-Z][a-z]{2}$/, '') : '';
+      return '<g class="perf-bar-col" data-bar-idx="' + idx + '">' +
+        '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="7" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="1"/>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (by - 7).toFixed(1) + '" text-anchor="middle" fill="' + valCol + '" font-family="Manrope,sans-serif" font-size="9.5" font-weight="800">' + escapeHtml(compactMoney(it.value).replace(/^Rp/, '')) + '</text>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (padT + chartH + 16).toFixed(1) + '" text-anchor="middle" fill="' + (isLast ? '#f8fafc' : '#a6a1ab') + '" font-family="Manrope,sans-serif" font-size="10.5" font-weight="' + (isLast ? '800' : '600') + '">' + escapeHtml(it.label) + '</text>' +
+        (subShort ? '<text x="' + cx.toFixed(1) + '" y="' + (padT + chartH + 29).toFixed(1) + '" text-anchor="middle" fill="#7c7786" font-family="Inter,sans-serif" font-size="8.5">' + escapeHtml(subShort) + '</text>' : '') +
+        '<rect x="' + (padL + idx * colW + 2).toFixed(1) + '" y="' + padT + '" width="' + (colW - 4).toFixed(1) + '" height="' + (chartH + 20) + '" fill="transparent"/>' +
+      '</g>';
+    }).join('');
+
+    let trendPath = '';
+    if (centers.length >= 2) {
+      let d = 'M ' + centers[0][0].toFixed(1) + ' ' + centers[0][1].toFixed(1);
+      for (let i = 1; i < centers.length; i++) {
+        const mx = ((centers[i - 1][0] + centers[i][0]) / 2).toFixed(1);
+        d += ' C ' + mx + ' ' + centers[i - 1][1].toFixed(1) + ', ' + mx + ' ' + centers[i][1].toFixed(1) + ', ' + centers[i][0].toFixed(1) + ' ' + centers[i][1].toFixed(1);
+      }
+      const dots = centers.map((p, i) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === centers.length - 1 ? '3.5' : '2.6') + '" fill="#0e0e12" stroke="' + accentColor + '" stroke-width="2" pointer-events="none"/>').join('');
+      trendPath = '<path d="' + d + '" fill="none" stroke="' + accentColor + '" stroke-opacity=".65" stroke-width="1.8" pointer-events="none"/>' + dots;
+    }
+
+    wrap.innerHTML = '<svg class="perf-comp-svg" viewBox="0 0 ' + W + ' ' + H + '">' + grid.join('') + colsHtml + trendPath + '</svg>';
+
+    const svg = wrap.querySelector('.perf-comp-svg');
+    const cols = wrap.querySelectorAll('.perf-bar-col');
+    cols.forEach((col) => {
+      const idx = Number(col.dataset.barIdx);
+      const it = items[idx];
+      if (!it) return;
+      col.addEventListener('mouseenter', (ev) => {
+        if (svg) svg.classList.add('is-hovering');
+        cols.forEach((c, i) => c.classList.toggle('is-active', i === idx));
+        showDashTooltip(ev, {
+          title: it.title,
+          value: money(it.value),
+          sub: it.detail,
+          color: accentColor
+        });
+      });
+      col.addEventListener('mousemove', moveDashTooltip);
+      col.addEventListener('mouseleave', () => {
+        if (svg) svg.classList.remove('is-hovering');
+        cols.forEach((c) => c.classList.remove('is-active'));
+        hideDashTooltip();
+      });
+    });
+  }
+
+  function renderPerformanceOperator(opData) {
+    const chartWrap = $('perfOperatorChart');
+    const cardsWrap = $('perfOperatorCards');
+    if (!chartWrap || !cardsWrap) return;
+    const ops = opData && Array.isArray(opData.operators) ? opData.operators : [];
+    if (!ops.length) {
+      chartWrap.innerHTML = '<div class="empty-inline">Belum ada data operator.</div>';
+      cardsWrap.innerHTML = '';
+      return;
+    }
+
+    const totalAchPct = Math.round(Number(opData.achievement || 0) * 100);
+    if ($('perfOperatorSummaryBadge')) {
+      $('perfOperatorSummaryBadge').textContent = compactMoney(opData.totalMtd) + ' · ' + totalAchPct + '% target · ' + formatNumber(opData.totalQuantity) + ' unit';
+    }
+    if ($('perfOperatorSubtitle')) {
+      $('perfOperatorSubtitle').textContent = 'Target Store ' + compactMoney(opData.totalTarget) + ' · Indosat, Telkomsel & XL';
+    }
+
+    // Left: Interactive Precision Grouped Bar Chart (Aktual MTD vs Est. Closing vs Target Store)
+    const W = 540, H = 240, padL = 52, padR = 16, padT = 26, padB = 34;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const maxVal = Math.max(1, ...ops.flatMap((x) => [x.mtd, x.estimatedClosing, x.target])) * 1.15;
+    const yTicks = 4;
+    const grid = [];
+    for (let i = 0; i <= yTicks; i++) {
+      const v = (maxVal / yTicks) * i;
+      const y = (padT + chartH - (i / yTicks) * chartH).toFixed(1);
+      grid.push(
+        '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/>' +
+        '<text x="' + (padL - 8) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" fill="#7c7786" font-size="10" font-family="Inter,sans-serif">' + escapeHtml(i === 0 ? 'Rp0' : compactMoney(v)) + '</text>'
+      );
+    }
+
+    const groupW = chartW / ops.length;
+    const bw = 26, gap = 8;
+    const groupsSvg = ops.map((op, idx) => {
+      const gx = padL + idx * groupW + groupW / 2;
+      const totalBW = bw * 3 + gap * 2;
+      const x0 = gx - totalBW / 2;
+      const hMtd = Math.max(op.mtd > 0 ? 8 : 3, (op.mtd / maxVal) * chartH);
+      const hEst = Math.max(op.estimatedClosing > 0 ? 8 : 3, (op.estimatedClosing / maxVal) * chartH);
+      const hTgt = Math.max(op.target > 0 ? 8 : 3, (op.target / maxVal) * chartH);
+      const yMtd = padT + chartH - hMtd;
+      const yEst = padT + chartH - hEst;
+      const yTgt = padT + chartH - hTgt;
+      const achPct = Math.round(Number(op.achievement || 0) * 100);
+      return '<g class="perf-op-group" data-perf-op="' + idx + '">' +
+        '<rect x="' + x0.toFixed(1) + '" y="' + yMtd.toFixed(1) + '" width="' + bw + '" height="' + hMtd.toFixed(1) + '" rx="6" fill="' + op.color + '" fill-opacity=".92"/>' +
+        '<text x="' + (x0 + bw / 2).toFixed(1) + '" y="' + (yMtd - 6).toFixed(1) + '" text-anchor="middle" fill="' + op.color + '" font-family="Manrope,sans-serif" font-size="10.5" font-weight="800">' + achPct + '%</text>' +
+        '<rect x="' + (x0 + bw + gap).toFixed(1) + '" y="' + yEst.toFixed(1) + '" width="' + bw + '" height="' + hEst.toFixed(1) + '" rx="6" fill="rgba(198,166,240,.42)" stroke="rgba(198,166,240,.65)" stroke-width="1"/>' +
+        '<rect x="' + (x0 + (bw + gap) * 2).toFixed(1) + '" y="' + yTgt.toFixed(1) + '" width="' + bw + '" height="' + hTgt.toFixed(1) + '" rx="6" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 2" stroke-width="1"/>' +
+        '<text x="' + gx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="#e5e2ec" font-family="Manrope,sans-serif" font-size="12" font-weight="700">' + escapeHtml(op.label) + '</text>' +
+        '<rect x="' + (padL + idx * groupW + 6).toFixed(1) + '" y="' + padT + '" width="' + (groupW - 12).toFixed(1) + '" height="' + (chartH + 14) + '" fill="transparent"/>' +
+      '</g>';
+    }).join('');
+
+    chartWrap.innerHTML = '<svg class="perf-op-svg" viewBox="0 0 ' + W + ' ' + H + '">' + grid.join('') + groupsSvg + '</svg>';
+
+    // Right: 3 Precise Operator Cards
+    cardsWrap.innerHTML = ops.map((op, idx) => {
+      const achPct = Math.round(Number(op.achievement || 0) * 100);
+      const estPct = Math.round(Number(op.estimatedPercent || 0) * 100);
+      const shPct = Math.round(Number(op.share || 0) * 100);
+      const barW = Math.max(4, Math.min(100, achPct));
+      const topTxt = op.topStaff ? 'Top: ' + op.topStaff.name.split(' ')[0] + ' (' + compactMoney(op.topStaff.mtd) + ')' : 'Belum ada transaksi';
+      return '<div class="perf-op-card" data-perf-op="' + idx + '">' +
+        '<div class="perf-op-card-top"><span class="perf-op-card-name"><i style="background:' + op.color + '"></i>' + escapeHtml(op.label) + '</span><span class="perf-op-card-ach" style="color:' + op.color + '">' + achPct + '% · Est ' + estPct + '%</span></div>' +
+        '<div class="perf-op-card-mid"><strong>' + compactMoney(op.mtd) + '</strong><span>Target ' + compactMoney(op.target) + '</span></div>' +
+        '<div class="perf-op-card-bar"><span style="width:' + barW + '%;background:' + op.color + '"></span></div>' +
+        '<div class="perf-op-card-foot"><span>' + formatNumber(op.quantity) + ' unit · Share ' + shPct + '%</span><span>' + escapeHtml(topTxt) + '</span></div>' +
+      '</div>';
+    }).join('');
+
+    const svg = chartWrap.querySelector('.perf-op-svg');
+    const grpEls = chartWrap.querySelectorAll('.perf-op-group');
+    const cardEls = cardsWrap.querySelectorAll('.perf-op-card');
+    const activate = (idx, ev) => {
+      const op = ops[idx];
+      if (!op) return;
+      if (svg) svg.classList.add('is-hovering');
+      grpEls.forEach((g, i) => g.classList.toggle('is-active', i === idx));
+      cardEls.forEach((c, i) => c.classList.toggle('is-active', i === idx));
+      if (ev) {
+        const estPct = Math.round(Number(op.estimatedPercent || 0) * 100);
+        showDashTooltip(ev, {
+          title: op.label + ' · ' + Math.round(Number(op.achievement || 0) * 100) + '% MTD',
+          value: money(op.mtd),
+          sub: 'Target ' + compactMoney(op.target) + ' · Est ' + compactMoney(op.estimatedClosing) + ' (' + estPct + '%) · ' + formatNumber(op.quantity) + ' unit',
+          color: op.color
+        });
+      }
+    };
+    const clear = () => {
+      if (svg) svg.classList.remove('is-hovering');
+      grpEls.forEach((g) => g.classList.remove('is-active'));
+      cardEls.forEach((c) => c.classList.remove('is-active'));
+      hideDashTooltip();
+    };
+    grpEls.forEach((el) => {
+      const idx = Number(el.dataset.perfOp);
+      el.addEventListener('mouseenter', (ev) => activate(idx, ev));
+      el.addEventListener('mousemove', moveDashTooltip);
+      el.addEventListener('mouseleave', clear);
+    });
+    cardEls.forEach((el) => {
+      const idx = Number(el.dataset.perfOp);
+      el.addEventListener('mouseenter', (ev) => activate(idx, ev));
+      el.addEventListener('mousemove', moveDashTooltip);
+      el.addEventListener('mouseleave', clear);
+    });
   }
 
   async function loadDashboard(showMessage) {

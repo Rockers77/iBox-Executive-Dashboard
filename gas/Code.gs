@@ -122,6 +122,90 @@ function getDashboardData(filters) {
     const breakdown = readBreakdown_();
     const periods = getPeriodOptions_(sales.records);
 
+    // Build 4 individual ISO weeks (Monday–Sunday) ending at the selected period end for proper 4-week WoW comparison
+    const anchorEnd = dayEnd_(period.end || sales.maxDate);
+    const latestMonday = mondayOf_(anchorEnd);
+    const wowWeeksRaw = [];
+    for (let wIdx = 4; wIdx >= 0; wIdx--) {
+      const wStart = new Date(latestMonday);
+      wStart.setDate(wStart.getDate() - wIdx * 7);
+      const wEndFull = new Date(wStart);
+      wEndFull.setDate(wEndFull.getDate() + 6);
+      const wEnd = wIdx === 0 && anchorEnd.getTime() < dayEnd_(wEndFull).getTime() ? dayStart_(anchorEnd) : wEndFull;
+      const wRows = filterSales_(sales.records, { start: dayStart_(wStart), end: dayEnd_(wEnd) }, null);
+      const wSum = summarizeSales_(wRows, metric);
+      const isoW = isoWeekNumber_(wStart);
+      wowWeeksRaw.push({
+        label: 'W' + isoW,
+        range: Utilities.formatDate(wStart, APP.TIME_ZONE, 'dd MMM') + ' – ' + Utilities.formatDate(wEnd, APP.TIME_ZONE, 'dd MMM'),
+        start: isoDate_(wStart),
+        end: isoDate_(wEnd),
+        value: wSum.totalSales,
+        transactions: wSum.transactionCount,
+        quantity: wSum.quantity
+      });
+    }
+    const wowWeeks = wowWeeksRaw.slice(1).map(function(wk, i) {
+      const prevVal = wowWeeksRaw[i].value;
+      return Object.assign({}, wk, { change: percentChange_(wk.value, prevVal) });
+    });
+    const latestWowChange = wowWeeks.length >= 2 ? wowWeeks[wowWeeks.length - 1].change : percentChange_(weeklyActual, weeklyPrevious);
+
+    // Build store-wide Operator performance (Indosat, Telkomsel, XL) from breakdown & targets
+    const opDefs = [
+      { key: 'indosat', label: 'Indosat', color: '#f5d76d' },
+      { key: 'telkomsel', label: 'Telkomsel', color: '#f87171' },
+      { key: 'xl', label: 'XL', color: '#57c8e9' }
+    ];
+    const targetCatMap = {};
+    (targetSource.categories || []).forEach(function(tc) {
+      targetCatMap[normalizeHeader_(tc.category)] = Number(tc.target || 0);
+    });
+    const opRows = opDefs.map(function(def) {
+      let mtd = 0, staffTargetSum = 0, estClosing = 0, qty = 0;
+      let topStaff = null;
+      (breakdown.staff || []).forEach(function(st) {
+        const k = (st.kpis || []).find(function(item) { return normalizeHeader_(item.category) === def.key; });
+        if (!k) return;
+        const km = Number(k.mtd || 0);
+        const kt = Number(k.target || 0);
+        const ke = Number(k.estimatedClosing || 0);
+        const kq = Number(k.quantity || 0);
+        mtd += km;
+        staffTargetSum += kt;
+        estClosing += ke;
+        qty += kq;
+        if (!topStaff || km > topStaff.mtd) topStaff = { name: st.name, mtd: km, qty: kq };
+      });
+      const storeTgt = targetCatMap[def.key] > 0 ? targetCatMap[def.key] : staffTargetSum;
+      const achPct = storeTgt > 0 ? mtd / storeTgt : 0;
+      const estPct = storeTgt > 0 ? estClosing / storeTgt : 0;
+      return {
+        key: def.key,
+        label: def.label,
+        color: def.color,
+        mtd: mtd,
+        target: storeTgt,
+        estimatedClosing: estClosing,
+        achievement: achPct,
+        estimatedPercent: estPct,
+        gap: storeTgt - mtd,
+        quantity: qty,
+        topStaff: topStaff && topStaff.mtd > 0 ? topStaff : null
+      };
+    });
+    const opTotalMtd = opRows.reduce(function(s, x) { return s + x.mtd; }, 0);
+    const opTotalTarget = opRows.reduce(function(s, x) { return s + x.target; }, 0);
+    const opTotalQty = opRows.reduce(function(s, x) { return s + x.quantity; }, 0);
+    opRows.forEach(function(x) { x.share = opTotalMtd > 0 ? x.mtd / opTotalMtd : 0; });
+    const operatorPerformance = {
+      totalMtd: opTotalMtd,
+      totalTarget: opTotalTarget,
+      totalQuantity: opTotalQty,
+      achievement: opTotalTarget > 0 ? opTotalMtd / opTotalTarget : 0,
+      operators: opRows
+    };
+
     return {
       ok: true,
       empty: currentRows.length === 0,
@@ -160,14 +244,14 @@ function getDashboardData(filters) {
           current: weeklyActual,
           previous: weeklyPrevious,
           change: percentChange_(weeklyActual, weeklyPrevious),
+          latestWeekChange: latestWowChange,
           currentRange: fourWeek.currentRange,
           previousRange: fourWeek.previousRange,
-          chart: [
-            { label: '4 minggu sebelumnya\n' + fourWeek.previousRange, value: weeklyPrevious },
-            { label: '4 minggu terakhir\n' + fourWeek.currentRange, value: weeklyActual }
-          ]
+          weeks: wowWeeks,
+          chart: wowWeeks.map(function(w) { return { label: w.label, range: w.range, value: w.value, change: w.change }; })
         }
       },
+      operatorPerformance: operatorPerformance,
       monthlyTarget: monthlyTarget,
       paymentSummary: paymentSummary,
       charts: {

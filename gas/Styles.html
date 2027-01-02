@@ -3002,4 +3002,158 @@ body:has(.splash-screen:not(.is-gone)) {
   .stock-kpi-trio { grid-template-columns: 1fr; }
   .stock-hero-controls { flex-direction: column; }
 }
+
+/* ---------------- Performance: Proper MoM / 4-Week WoW + Performa Operator ---------------- */
+.perf-comp-chart {
+  width: 100%;
+  height: 230px;
+  margin-top: 6px;
+}
+.perf-comp-chart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.perf-bar-col {
+  cursor: pointer;
+  transition: opacity .16s ease;
+}
+.perf-comp-svg.is-hovering .perf-bar-col { opacity: 0.42; }
+.perf-comp-svg.is-hovering .perf-bar-col.is-active { opacity: 1; }
+
+.perf-op-panel {
+  margin-top: 16px;
+}
+.perf-op-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.perf-op-head-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.perf-op-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.perf-op-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.perf-op-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.perf-op-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  margin-top: 6px;
+}
+.perf-op-chart-wrap {
+  width: 100%;
+  height: 246px;
+}
+.perf-op-chart-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.perf-op-group {
+  cursor: pointer;
+  transition: opacity .16s ease;
+}
+.perf-op-svg.is-hovering .perf-op-group { opacity: 0.4; }
+.perf-op-svg.is-hovering .perf-op-group.is-active { opacity: 1; }
+.perf-op-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.perf-op-card {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .15s ease;
+}
+.perf-op-card:hover,
+.perf-op-card.is-active {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(198, 166, 240, 0.28);
+}
+.perf-op-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.perf-op-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 13.5px Manrope, sans-serif;
+  color: var(--text);
+}
+.perf-op-card-name i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.perf-op-card-ach {
+  font: 800 13px Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.perf-op-card-mid {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.perf-op-card-mid strong {
+  color: var(--text);
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+}
+.perf-op-card-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.perf-op-card-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.perf-op-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 980px) {
+  .perf-op-grid { grid-template-columns: 1fr; }
+}
 </style>

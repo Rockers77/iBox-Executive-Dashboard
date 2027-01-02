@@ -75,14 +75,17 @@
     </article>
   </div>
 
-  <!-- ROW 4: MoM | 4-Week WoW | Staff Ranking -->
+  <!-- ROW 4: Proper Monthly (MoM) | 4-Week (WoW) | Staff Ranking -->
   <div class="perf-row-4">
     <article class="panel bento-card">
       <div class="panel-head">
-        <h2>Monthly (MoM)</h2>
+        <div>
+          <h2>Monthly (MoM)</h2>
+          <p class="panel-subtitle" id="performanceMomRange">6 bulan terakhir</p>
+        </div>
         <span class="change-pill" id="performanceMomChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceMomChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="perf-comp-chart" id="performanceMomWrap"></div>
     </article>
 
     <article class="panel bento-card">
@@ -93,7 +96,7 @@
         </div>
         <span class="change-pill" id="performanceWowChange">—</span>
       </div>
-      <div class="chart-area chart-medium"><canvas id="performanceWowChart"></canvas><div class="chart-empty hidden">Tidak ada data.</div></div>
+      <div class="perf-comp-chart" id="performanceWowWrap"></div>
     </article>
 
     <article class="panel bento-card">
@@ -104,4 +107,27 @@
       <div class="horizontal-bars" id="summaryStaffBars"></div>
     </article>
   </div>
+
+  <!-- ROW 5: Dedicated Store-Wide Performa Operator Panel (Indosat, Telkomsel, XL) -->
+  <article class="panel bento-card perf-op-panel" id="perfOperatorPanel">
+    <div class="panel-head perf-op-head">
+      <div>
+        <h2>Performa Operator</h2>
+        <p class="panel-subtitle" id="perfOperatorSubtitle">Indosat · Telkomsel · XL</p>
+      </div>
+      <div class="perf-op-head-right">
+        <div class="perf-op-legend">
+          <span><i style="background:#f5d76d"></i>Aktual MTD</span>
+          <span><i style="background:rgba(198,166,240,.55)"></i>Est. Closing</span>
+          <span><i style="background:rgba(255,255,255,.22)"></i>Target Store</span>
+        </div>
+        <span class="bento-sub-badge" id="perfOperatorSummaryBadge">—</span>
+      </div>
+    </div>
+    <div class="perf-op-grid">
+      <div class="perf-op-chart-wrap" id="perfOperatorChart"></div>
+      <div class="perf-op-cards" id="perfOperatorCards"></div>
+    </div>
+  </article>
 </section>
+
